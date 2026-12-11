@@ -57,7 +57,7 @@ function LandingPage() {
                     top: 50%;
                     left: 50%;
                     transform: translate(-50%, -50%);
-                    z-index: 1;
+                    z-index: -1;
                     pointer-events: none;
                 }
                 `}
@@ -103,7 +103,7 @@ function LandingPage() {
             {/* Header fixed bo'lgani uchun, bu blok tepaga kirib ketmasligi uchun paddingTop qo'shildi */}
             <div id="about" style={{position: 'relative', paddingTop: '100px' }}>
                 <main style={{ 
-                    padding: '40px 5% 80px', 
+                    padding: '40px 4% 80px', 
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'space-between', 
@@ -130,9 +130,9 @@ function LandingPage() {
                         </div>
                     </div>
 
-                    <div style={{ flex: '1', minWidth: '350px', display: 'flex', justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
-                        <div className="hero-glow"></div>
-                        <div className="hero-image-container" style={{ width: '100%', maxWidth: '550px' }}>
+                    <div style={{ flex: '1', minWidth: '350px', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', position: 'relative' }}>
+                        <div className="hero-image-container" style={{ width: '100%', maxWidth: '620px' }}>
+                            <div className="hero-glow"></div>
                             <img 
                                 src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1000&auto=format&fit=crop" 
                                 alt="Dasturlash muhiti" 
@@ -152,14 +152,14 @@ function LandingPage() {
             </div>
 
             {/* BOSHQA BO'LIMLAR */}
-            <div id="instructors" style={{ padding: '80px 5%', minHeight: '30vh', borderTop: '1px solid rgba(255,255,255,0.02)' }}><h2 style={{ fontSize: '32px' }}>Tajribali Instruktorlar</h2></div>
-            <div id="success-stories" style={{ padding: '80px 5%', minHeight: '30vh', background: '#09101E' }}><h2 style={{ fontSize: '32px' }}>Success Stories</h2></div>
-            <div id="courses" style={{ padding: '80px 5%', minHeight: '30vh' }}><h2 style={{ fontSize: '32px' }}>Mavjud Kurslar</h2></div>
-            <div id="topics" style={{ padding: '80px 5%', minHeight: '30vh', background: '#09101E' }}><h2 style={{ fontSize: '32px' }}>Kurs Mavzulari</h2></div>
-            <div id="video-courses" style={{ padding: '80px 5%', minHeight: '30vh' }}><h2 style={{ fontSize: '32px' }}>Masofaviy Video Kurslar</h2></div>
+            <div id="instructors" style={{ padding: '80px 4%', minHeight: '30vh', borderTop: '1px solid rgba(255,255,255,0.02)' }}><h2 style={{ fontSize: '32px' }}>Tajribali Instruktorlar</h2></div>
+            <div id="success-stories" style={{ padding: '80px 4%', minHeight: '30vh', background: '#09101E' }}><h2 style={{ fontSize: '32px' }}>Success Stories</h2></div>
+            <div id="courses" style={{ padding: '80px 4%', minHeight: '30vh' }}><h2 style={{ fontSize: '32px' }}>Mavjud Kurslar</h2></div>
+            <div id="topics" style={{ padding: '80px 4%', minHeight: '30vh', background: '#09101E' }}><h2 style={{ fontSize: '32px' }}>Kurs Mavzulari</h2></div>
+            <div id="video-courses" style={{ padding: '80px 4%', minHeight: '30vh' }}><h2 style={{ fontSize: '32px' }}>Masofaviy Video Kurslar</h2></div>
 
             {/* ALOQA BO'LIMI */}
-            <div id="contact" style={{ padding: '100px 5%', background: '#09101E', borderTop: '1px solid rgba(255,255,255,0.02)' }}>
+            <div id="contact" style={{ padding: '100px 4%', background: '#09101E', borderTop: '1px solid rgba(255,255,255,0.02)' }}>
                 <div style={{ textAlign: 'center', marginBottom: '60px' }}>
                     <p style={{ color: '#00B4D8', fontWeight: 'bold', fontSize: '14px', textTransform: 'uppercase', marginBottom: '10px' }}>
                         Bog'lanish
