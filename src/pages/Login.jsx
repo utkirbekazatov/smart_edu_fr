@@ -37,6 +37,7 @@ function Login() {
             // Token va Rolni saqlash
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('role', response.data.role);
+            localStorage.setItem('user', JSON.stringify(response.data.user || {}));
             
             setTimeout(() => {
                 if (role === 'admin') window.location.replace('/admin/dashboard');
