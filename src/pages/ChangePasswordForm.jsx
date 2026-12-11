@@ -13,7 +13,7 @@ function ChangePasswordForm() {
         const token = localStorage.getItem('token');
         
         try {
-            const response = await axios.post('https://smarteduproject.fwh.is/api/user/change-password', 
+            const response = await axios.post('https://smart-edu-backend-vdcl.onrender.com/api/user/change-password', 
             { old_password: oldPassword, new_password: newPassword },
             { headers: { Authorization: `Bearer ${token}` } });
 
