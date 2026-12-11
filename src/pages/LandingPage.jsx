@@ -111,13 +111,13 @@ function LandingPage() {
                     gap: '50px' 
                 }}>
                     
-                    <div style={{ flex: '1', minWidth: '350px', position: 'relative', zIndex: 2 }}>
+                    <div style={{ flex: '1', minWidth: '350px', position: 'relative', zIndex: 2, textAlign: 'left' }}>
                         <p style={{ color: '#00B4D8', fontWeight: 'bold', letterSpacing: '1px', fontSize: '12px', textTransform: 'uppercase', marginBottom: '20px' }}>
                             • Kelajak kasblari akademiyasi
                         </p>
                         
                         {/* Sarlavha hajmi kichraytirildi */}
-                        <h1 style={{ fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: '800', lineHeight: '1.2', margin: '0 0 24px 0' }}>
+                        <h1 style={{ fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: '800', lineHeight: '1.2', margin: '0 0 24px 0', color: '#FFFFFF' }}>
                             Kelajak kasblarini <br/> <span style={{ color: '#00B4D8' }}>Biz bilan o'rganing!</span>
                         </h1>
                         
