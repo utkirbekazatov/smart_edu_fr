@@ -7,7 +7,7 @@ body:has(.shell.neo) #root{border-inline:none}
 
 .shell.neo{
   --navy:#f1f5f9;--ink:#e2e8f0;--muted:#94a3b8;--line:rgba(255,255,255,.08);--bg:rgba(255,255,255,.03);
-  --blue:#38bdf8;--accent:#38bdf8;--violet:#818cf8;--mono:'Inter',system-ui,sans-serif;
+  --grid:rgba(255,255,255,.07);--axis:#94a3b8;--dot:#0f172a;--strong:#f8fafc;--blue:#38bdf8;--accent:#38bdf8;--violet:#818cf8;--mono:'Inter',system-ui,sans-serif;
   position:relative;height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:0;margin:12px;border-radius:24px;overflow:hidden;
   background:#090e1a !important;border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 64px rgba(0,0,0,.5);
   font-family:'Inter',system-ui,-apple-system,sans-serif;color:var(--ink)
@@ -198,4 +198,71 @@ body:has(.shell.neo) #root{border-inline:none}
   .neo .sys-pill{display:none}
   .neo .profile{margin-left:auto}
 }
+
+/* --- Yangi bo'limlar --- */
+.neo .grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:20px}
+.neo .grid-1{margin-top:20px}
+@media(max-width:1000px){.neo .grid-2{grid-template-columns:1fr}}
+.neo .tabs{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:3px}
+.neo .tabs button{background:none;border:none;color:var(--muted);font:inherit;font-size:12.5px;padding:5px 11px;border-radius:7px;cursor:pointer}
+.neo .tabs button.on{background:rgba(56,189,248,.2);color:#7dd3fc}
+.neo .count-chip{font-size:11.5px;color:#7dd3fc;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);border-radius:999px;padding:4px 11px}
+.neo .legend{margin-bottom:6px}
+.neo .sched{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.neo .sched li{display:grid;grid-template-columns:62px 1fr auto;gap:14px;align-items:center;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px 14px;text-align:left}
+.neo .sched li:hover{border-color:rgba(56,189,248,.3);background:rgba(255,255,255,.05)}
+.neo .sched time{font-weight:700;color:#f8fafc;font-size:15px}
+.neo .sched b{display:block;color:#f1f5f9;font-size:13.5px}.neo .sched div span{font-size:12px;color:#94a3b8}
+.neo .st{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:4px 10px;border-radius:999px;border:1px solid}
+.neo .st.done{color:#34d399;background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
+.neo .st.live{color:#38bdf8;background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.35)}
+.neo .st.soon{color:#fbbf24;background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3)}
+.neo .st.later{color:#94a3b8;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+.neo .mon{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.neo .mon div{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:14px;display:grid;gap:4px;text-align:left}
+.neo .mon svg{color:#38bdf8}.neo .mon span{font-size:12px;color:#94a3b8}.neo .mon b{font-size:17px;color:#f8fafc}
+.neo .mon b.good{color:#34d399}.neo .mon b.bad{color:#f87171}
+.neo .theme-btn{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#cbd5e1;font:inherit;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.neo .theme-btn:hover{border-color:rgba(56,189,248,.4)}
+.neo .profile{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding:6px 12px;border-radius:12px;text-align:left;color:#94a3b8}
+.neo .profile div{display:grid}
+.neo .acct-wrap{position:relative;margin-top:auto;z-index:5}
+.neo .acct{width:100%;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#94a3b8;padding:10px 12px;border-radius:14px;cursor:pointer;font:inherit;text-align:left}
+.neo .acct div{display:grid;flex:1}.neo .acct b{color:#f8fafc;font-size:13.5px}.neo .acct span:not(.avatar){font-size:11.5px}
+.neo .acct:hover{border-color:rgba(56,189,248,.35)}
+.neo .acct-menu{position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:rgba(17,24,39,.96);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:6px;display:grid;gap:2px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.neo .acct-menu button{display:flex;align-items:center;gap:9px;background:none;border:none;color:#e2e8f0;font:inherit;font-size:13.5px;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left}
+.neo .acct-menu button:hover{background:rgba(255,255,255,.07)}.neo .acct-menu .out{color:#fca5a5}
+@media(max-width:820px){.neo .theme-btn{font-size:0;padding:8px 10px;gap:0}.neo .profile div{display:none}}
+
+/* --- Kunduzgi mavzu --- */
+.shell.neo.day{
+  --grid:rgba(15,23,42,.1);--axis:#64748b;--dot:#fff;--strong:#0f172a;--muted:#64748b;--ink:#1e293b;
+  background:#eef2f9 !important;color:#1e293b;border-color:rgba(15,23,42,.1)
+}
+body:has(.shell.neo.day){background-color:#dfe5f0 !important}
+.shell.neo.day .sidebar{background:rgba(255,255,255,.7) !important;border-right-color:rgba(15,23,42,.08)}
+.shell.neo.day .topbar{background:rgba(255,255,255,.6) !important;border-bottom-color:rgba(15,23,42,.08)}
+.shell.neo.day .card{background:rgba(255,255,255,.72) !important;border-color:rgba(15,23,42,.08) !important;box-shadow:0 8px 28px rgba(15,23,42,.07)}
+.shell.neo.day .modal{background:rgba(255,255,255,.95)}
+.shell.neo.day .brand b,.shell.neo.day .page-head h1,.shell.neo.day .card-head h3,.shell.neo.day .stat-value,
+.shell.neo.day .acct b,.shell.neo.day .profile b,.shell.neo.day .sched time,.shell.neo.day .sched b,.shell.neo.day .mon b,
+.shell.neo.day .activity b,.shell.neo.day .rank b,.shell.neo.day .donut-legend b,.shell.neo.day td b,.shell.neo.day .person,
+.shell.neo.day .modal-head h3,.shell.neo.day .sidebar nav button.active{color:#0f172a}
+.shell.neo.day .sidebar nav button,.shell.neo.day .brand span,.shell.neo.day .page-head p,.shell.neo.day .stat-label,
+.shell.neo.day .legend,.shell.neo.day th,.shell.neo.day .muted,.shell.neo.day .acct,.shell.neo.day .profile,
+.shell.neo.day .sched div span,.shell.neo.day .mon span,.shell.neo.day .activity span,.shell.neo.day .rank div span{color:#64748b}
+.shell.neo.day td,.shell.neo.day .donut-legend li,.shell.neo.day .form label,.shell.neo.day .quick button{color:#1e293b}
+.shell.neo.day .sidebar nav button:hover{background:rgba(15,23,42,.05);color:#0f172a}
+.shell.neo.day .search,.shell.neo.day .date-pill,.shell.neo.day .sys-pill,.shell.neo.day .theme-btn,.shell.neo.day .profile,
+.shell.neo.day .acct,.shell.neo.day .tabs,.shell.neo.day .icon-btn,.shell.neo.day .chip{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1);color:#334155}
+.shell.neo.day .search input{color:#0f172a}
+.shell.neo.day .activity li,.shell.neo.day .sched li,.shell.neo.day .mon div,.shell.neo.day .quick button{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
+.shell.neo.day td,.shell.neo.day th{border-bottom-color:rgba(15,23,42,.08)}
+.shell.neo.day .form input,.shell.neo.day .form select{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
+.shell.neo.day .search-pop,.shell.neo.day .acct-menu{background:rgba(255,255,255,.97);border-color:rgba(15,23,42,.12)}
+.shell.neo.day .sp-item,.shell.neo.day .acct-menu button{color:#0f172a}
+.shell.neo.day .tabs button.on{background:rgba(56,189,248,.22);color:#0369a1}
+.shell.neo.day .avatar,.shell.neo.day .avatar.lg{color:#4338ca}
+.shell.neo.day .logout,.shell.neo.day .btn.ghost{color:#334155;background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.12)}
 `;
