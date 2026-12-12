@@ -13,47 +13,22 @@ body:has(.shell.neo) #root{border-inline:none}
   font-family:'Inter',system-ui,-apple-system,sans-serif;color:var(--ink)
 }
 
-/* --- Yaqqol ko'rinadigan harakatlanuvchi Moving Blur qatlami --- */
-.neo .aurora{
-  position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
-}
-.neo .aurora::before,.neo .aurora::after,.neo .aurora-orb{
-  content:'';position:absolute;border-radius:50%;
-  filter:blur(95px);-webkit-filter:blur(95px);
-  opacity:.65;will-change:transform;
-}
-.neo .aurora::before{
-  width:480px;height:480px;
-  background:radial-gradient(circle,rgba(56,189,248,.75) 0%,rgba(14,165,233,.2) 55%,transparent 75%);
-  left:-5%;top:-8%;
-  animation:floatOrb1 11s ease-in-out infinite alternate;
-}
-.neo .aurora::after{
-  width:520px;height:520px;
-  background:radial-gradient(circle,rgba(129,140,248,.7) 0%,rgba(99,102,241,.2) 55%,transparent 75%);
-  right:-6%;bottom:-10%;
-  animation:floatOrb2 13s ease-in-out infinite alternate;
-}
-.neo .aurora-orb{
-  width:400px;height:400px;
-  background:radial-gradient(circle,rgba(45,212,191,.55) 0%,rgba(20,184,166,.12) 60%,transparent 75%);
-  left:32%;top:28%;opacity:.5;
-  animation:floatOrb3 10s ease-in-out infinite alternate;
-}
+/* --- Harakatlanuvchi Moving Blur animatsiyalari --- */
+.blur-blob-1 { animation: moveBlob1 9s ease-in-out infinite alternate; }
+.blur-blob-2 { animation: moveBlob2 11s ease-in-out infinite alternate; }
+.blur-blob-3 { animation: moveBlob3 8s ease-in-out infinite alternate; }
 
-@keyframes floatOrb1{
-  0%{transform:translate(0px,0px) scale(1)}
-  50%{transform:translate(160px,90px) scale(1.15)}
-  100%{transform:translate(80px,190px) scale(.95)}
+@keyframes moveBlob1 {
+  0%   { transform: translate(0px, 0px) scale(1); }
+  100% { transform: translate(220px, 140px) scale(1.2); }
 }
-@keyframes floatOrb2{
-  0%{transform:translate(0px,0px) scale(1)}
-  50%{transform:translate(-150px,-80px) scale(1.12)}
-  100%{transform:translate(-220px,60px) scale(.95)}
+@keyframes moveBlob2 {
+  0%   { transform: translate(0px, 0px) scale(1); }
+  100% { transform: translate(-240px, -130px) scale(1.15); }
 }
-@keyframes floatOrb3{
-  0%{transform:translate(0px,0px) scale(.9)}
-  100%{transform:translate(-140px,110px) scale(1.18)}
+@keyframes moveBlob3 {
+  0%   { transform: translate(0px, 0px) scale(0.95); }
+  100% { transform: translate(-180px, 150px) scale(1.2); }
 }
 
 .neo .sidebar,.neo .main{position:relative;z-index:2}
@@ -111,7 +86,7 @@ body:has(.shell.neo) #root{border-inline:none}
 }
 .neo .date-pill svg{color:#38bdf8}
 
-/* --- Shaffof shisha kartochkalar (orqadagi blur o'tib ko'rinishi uchun) --- */
+/* --- Shaffof shisha kartochkalar --- */
 .neo .card{
   background:rgba(17,24,39,.42) !important;
   border:1px solid rgba(255,255,255,.09);border-radius:18px;
