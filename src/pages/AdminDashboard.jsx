@@ -119,8 +119,8 @@ function AdminDashboard() {
     const [page, setPage] = useState('dashboard');
     const [query, setQuery] = useState('');
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [modal, setModal] = useState(null); // 'student' | 'teacher' | 'course' | 'group'
-    const [returnTo, setReturnTo] = useState(null); // modal yopilganda qaysi oynaga qaytish
+    const [modal, setModal] = useState(null);
+    const [returnTo, setReturnTo] = useState(null);
     const [searchOpen, setSearchOpen] = useState(false);
     const [toast, setToast] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -162,7 +162,6 @@ function AdminDashboard() {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    // Esc: oyna va qidiruv natijalarini yopadi
     useEffect(() => {
         const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); } };
         window.addEventListener('keydown', onKey);
@@ -263,12 +262,10 @@ function AdminDashboard() {
     const today = `${nowD.getDate()}-${FULL[nowD.getMonth()].toLowerCase()}, ${nowD.getFullYear()}`;
     const current = MENU.find(m => m.id === page);
 
-    // Bo'limga o'tish (ixtiyoriy qidiruv matni bilan)
     const go = (id, text = '') => { setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
     const closeModal = () => { setModal(null); setReturnTo(null); };
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
-    // Umumiy qidiruv natijalari (Dashboard va Sozlamalarda ochiladi)
     const hitGroups = !q ? [] : [
         { id: 'students', label: "O'quvchilar", icon: GraduationCap, color: PALETTE[0], items: fStudents.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
         { id: 'teachers', label: "O'qituvchilar", icon: Users, color: PALETTE[1], items: fTeachers.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
@@ -462,8 +459,57 @@ function AdminDashboard() {
     return (
         <div className="shell neo">
             <style>{THEME_CSS}{CSS}</style>
-            <div className="aurora">
-                <div className="aurora-orb" />
+
+            {/* Harakatlanuvchi Moving Blur qatlami */}
+            <div
+                className="aurora"
+                style={{
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 0,
+                    overflow: 'hidden',
+                    pointerEvents: 'none',
+                }}
+            >
+                <div
+                    className="blur-blob-1"
+                    style={{
+                        position: 'absolute',
+                        top: '-10%',
+                        left: '-5%',
+                        width: '500px',
+                        height: '500px',
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(56, 189, 248, 0) 70%)',
+                        filter: 'blur(70px)',
+                    }}
+                />
+                <div
+                    className="blur-blob-2"
+                    style={{
+                        position: 'absolute',
+                        bottom: '-15%',
+                        right: '-5%',
+                        width: '550px',
+                        height: '550px',
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(129, 140, 248, 0.5) 0%, rgba(129, 140, 248, 0) 70%)',
+                        filter: 'blur(80px)',
+                    }}
+                />
+                <div
+                    className="blur-blob-3"
+                    style={{
+                        position: 'absolute',
+                        top: '30%',
+                        left: '35%',
+                        width: '420px',
+                        height: '420px',
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(45, 212, 191, 0.4) 0%, rgba(45, 212, 191, 0) 70%)',
+                        filter: 'blur(75px)',
+                    }}
+                />
             </div>
 
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
