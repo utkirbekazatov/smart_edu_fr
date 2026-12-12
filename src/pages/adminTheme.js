@@ -265,4 +265,24 @@ body:has(.shell.neo.day){background-color:#dfe5f0 !important}
 .shell.neo.day .tabs button.on{background:rgba(56,189,248,.22);color:#0369a1}
 .shell.neo.day .avatar,.shell.neo.day .avatar.lg{color:#4338ca}
 .shell.neo.day .logout,.shell.neo.day .btn.ghost{color:#334155;background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.12)}
+
+/* --- O'quvchilar sahifasi --- */
+.neo .head-actions{display:flex;gap:10px;flex-wrap:wrap}
+.neo .mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+.neo .mini-stats .card{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.neo .mini-stats b{display:block;font-size:26px;color:#f8fafc;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.1}
+.neo .mini-stats span:not(.ms-ico){font-size:12.5px;color:#94a3b8}
+.neo .ms-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(56,189,248,.14);color:#38bdf8}
+.neo .ms-ico.g{background:rgba(52,211,153,.14);color:#34d399}.neo .ms-ico.v{background:rgba(129,140,248,.14);color:#818cf8}
+.neo .filter-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.neo .seg{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:3px;flex-wrap:wrap}
+.neo .seg button{background:none;border:none;color:#94a3b8;font:inherit;font-size:12.5px;padding:6px 12px;border-radius:7px;cursor:pointer}
+.neo .seg button em{font-style:normal;opacity:.7;margin-left:4px}
+.neo .seg button.on{background:rgba(56,189,248,.2);color:#7dd3fc}
+.neo .search.mini{flex:0 1 240px;padding:7px 12px}
+.neo .person{display:flex;align-items:center;gap:12px}
+.neo .pn{display:grid;text-align:left}.neo .pn small{font-size:11px;color:#64748b}
+@media(max-width:700px){.neo .mini-stats{grid-template-columns:1fr}}
+.shell.neo.day .mini-stats b{color:#0f172a}.shell.neo.day .seg{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1)}
+.shell.neo.day .seg button.on{color:#0369a1}.shell.neo.day .filter-bar{border-bottom-color:rgba(15,23,42,.08)}
 `;
