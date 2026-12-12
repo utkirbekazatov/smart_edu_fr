@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -21,6 +21,16 @@ const MENU = [
 const PALETTE = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const FULL_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
 const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+
+const DAY_SETS = { toq: [1, 3, 5], juft: [2, 4, 6] };
+function parseDays(str = '') {
+    const s = String(str).toLowerCase();
+    if (s.includes('har')) return [0, 1, 2, 3, 4, 5, 6];
+    if (s.includes('toq')) return DAY_SETS.toq;
+    if (s.includes('juft')) return DAY_SETS.juft;
+    return [];
+}
+const toMin = (t) => { const [h, m] = String(t || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); };
 
 const money = (n) => new Intl.NumberFormat('uz-UZ').format(n || 0);
 const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
@@ -61,12 +71,12 @@ function LineChart({ labels, series }) {
         <svg viewBox={`0 0 ${w} ${h}`} className="chart-svg">
             {ticks.map(t => (
                 <g key={t}>
-                    <line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 4" />
-                    <text x={pl - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{t}</text>
+                    <line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} style={{ stroke: 'var(--grid)' }} strokeDasharray="3 4" />
+                    <text x={pl - 8} y={y(t) + 4} textAnchor="end" fontSize="11" style={{ fill: 'var(--axis)' }}>{t}</text>
                 </g>
             ))}
             {labels.map((l, i) => (
-                <text key={l + i} x={x(i)} y={h - 8} textAnchor="middle" fontSize="11" fill="#94a3b8">{l}</text>
+                <text key={l + i} x={x(i)} y={h - 8} textAnchor="middle" fontSize="11" style={{ fill: 'var(--axis)' }}>{l}</text>
             ))}
             {series.map(s => {
                 const d = s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
@@ -74,7 +84,7 @@ function LineChart({ labels, series }) {
                     <g key={s.name}>
                         <path d={`${d} L${x(labels.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={s.color} opacity="0.12" />
                         <path d={d} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                        {s.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill="#0f172a" stroke={s.color} strokeWidth="2" />)}
+                        {s.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" style={{ fill: 'var(--dot)' }} stroke={s.color} strokeWidth="2" />)}
                     </g>
                 );
             })}
@@ -87,7 +97,7 @@ function Donut({ items, total, centerLabel }) {
     let offset = 0;
     return (
         <svg viewBox="0 0 140 140" className="donut">
-            <circle cx="70" cy="70" r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="20" />
+            <circle cx="70" cy="70" r={r} fill="none" style={{ stroke: 'var(--grid)' }} strokeWidth="20" />
             {total > 0 && items.map((it, i) => {
                 const len = (it.value / total) * c;
                 const el = (
@@ -98,8 +108,8 @@ function Donut({ items, total, centerLabel }) {
                 offset += len;
                 return el;
             })}
-            <text x="70" y="68" textAnchor="middle" fontSize="22" fontWeight="700" fill="#f8fafc">{total}</text>
-            <text x="70" y="86" textAnchor="middle" fontSize="11" fill="#94a3b8">{centerLabel}</text>
+            <text x="70" y="68" textAnchor="middle" fontSize="22" fontWeight="700" style={{ fill: 'var(--strong)' }}>{total}</text>
+            <text x="70" y="86" textAnchor="middle" fontSize="11" style={{ fill: 'var(--axis)' }}>{centerLabel}</text>
         </svg>
     );
 }
@@ -120,6 +130,20 @@ function AdminDashboard() {
     const [searchOpen, setSearchOpen] = useState(false);
     const [toast, setToast] = useState(null);
     const [busy, setBusy] = useState(false);
+    const [range, setRange] = useState(6);
+    const [acctOpen, setAcctOpen] = useState(false);
+    const [apiMs, setApiMs] = useState(null);
+    const [lastSync, setLastSync] = useState(null);
+    const [nowTick, setNowTick] = useState(() => Date.now());
+    const [theme, setTheme] = useState(() => {
+        try { return localStorage.getItem('admin_theme') === 'day' ? 'day' : 'night'; } catch { return 'night'; }
+    });
+    const toggleTheme = () => {
+        const next = theme === 'night' ? 'day' : 'night';
+        setTheme(next);
+        try { localStorage.setItem('admin_theme', next); } catch { /* ignore */ }
+    };
+    useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
 
     const [newUser, setNewUser] = useState({ name: '', username: '', password: '', role: 'student' });
     const [newCourse, setNewCourse] = useState({ name: '', price: '', description: '' });
@@ -169,6 +193,7 @@ function AdminDashboard() {
     };
 
     const fetchData = useCallback(async () => {
+        const t0 = performance.now();
         try {
             const [users, edu, grp] = await Promise.all([
                 axios.get(`${API}/admin/users`, { headers }),
@@ -179,6 +204,8 @@ function AdminDashboard() {
             setStudents(users.data?.students || []);
             setCourses(Array.isArray(edu.data) ? edu.data : []);
             setGroups(Array.isArray(grp.data) ? grp.data : []);
+            setApiMs(Math.round(performance.now() - t0));
+            setLastSync(new Date());
             setLoadError('');
         } catch (error) {
             setLoadError(error.response?.data?.message || error.message);
@@ -190,7 +217,7 @@ function AdminDashboard() {
     useEffect(() => { fetchData(); }, [fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -243,8 +270,8 @@ function AdminDashboard() {
 
     const stats = useMemo(() => {
         const now = new Date();
-        const keys = Array.from({ length: 6 }, (_, i) => {
-            const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+        const keys = Array.from({ length: 12 }, (_, i) => {
+            const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
             return { y: d.getFullYear(), m: d.getMonth() };
         });
         const bucket = (list) => keys.map(k => list.filter(it => {
@@ -265,15 +292,33 @@ function AdminDashboard() {
             ...groups.map(s => ({ t: s.created_at, color: PALETTE[0], to: 'groups', title: 'Yangi guruh ochildi', sub: s.name })),
         ].filter(a => a.t).sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 6);
         return {
-            labels: keys.map(k => MONTHS[k.m]),
-            range: `${FULL_MONTHS[keys[0].m]} — ${FULL_MONTHS[keys[5].m]}, ${keys[5].y}`,
-            studentSeries: bucket(students),
-            teacherSeries: bucket(teachers),
-            courseSeries: bucket(courses),
-            groupSeries: bucket(groups),
+            labels: keys.map(k => MONTHS[k.m]).slice(-range),
+            range: `${FULL_MONTHS[keys[12 - range].m]} — ${FULL_MONTHS[keys[11].m]}, ${keys[11].y}`,
+            studentSeries: bucket(students).slice(-range),
+            teacherSeries: bucket(teachers).slice(-range),
+            studentSpark: bucket(students).slice(-6),
+            teacherSpark: bucket(teachers).slice(-6),
+            courseSpark: bucket(courses).slice(-6),
+            groupSpark: bucket(groups).slice(-6),
             byCourse, teacherLoad, avgPrice, activity,
         };
-    }, [students, teachers, courses, groups]);
+    }, [students, teachers, courses, groups, range]);
+
+    // Bugungi darslar (haqiqiy guruhlar jadvalidan)
+    const todayLessons = useMemo(() => {
+        const nd = new Date(nowTick);
+        const dow = nd.getDay();
+        const nowMin = nd.getHours() * 60 + nd.getMinutes();
+        return groups
+            .filter(g => parseDays(g.days).includes(dow))
+            .map(g => {
+                const st = toMin(g.start_time);
+                const status = nowMin >= st + 90 ? 'done' : nowMin >= st ? 'live' : st - nowMin <= 60 ? 'soon' : 'later';
+                return { id: g.id, time: String(g.start_time).slice(0, 5), st, name: g.name, sub: [g.course?.name, g.teacher?.name].filter(Boolean).join(' · '), status };
+            })
+            .sort((a, b) => a.st - b.st);
+    }, [groups, nowTick]);
+    const STATUS_TXT = { done: 'TUGAGAN', live: 'JARAYONDA', soon: 'TEZ ORADA', later: 'REJADA' };
 
     const q = query.trim().toLowerCase();
     const match = (...vals) => !q || vals.some(v => String(v ?? '').toLowerCase().includes(q));
@@ -368,21 +413,26 @@ function AdminDashboard() {
         <>
             <PageHead title={`Xush kelibsiz, ${adminName}!`} sub="O'quv markazingizda bugun nima bo'layotgani." action={<div className="date-pill"><CalendarDays size={14} /> {today}</div>} />
             <div className="grid-4">
-                <StatCard to="students" icon={GraduationCap} tint="rgba(56,189,248,0.14)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSeries} />
-                <StatCard to="teachers" icon={Users} tint="rgba(129,140,248,0.14)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSeries} />
-                <StatCard to="groups" icon={Layers} tint="rgba(52,211,153,0.14)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSeries} />
-                <StatCard to="courses" icon={Wallet} tint="rgba(251,191,36,0.14)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSeries} />
+                <StatCard to="students" icon={GraduationCap} tint="rgba(56,189,248,0.14)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSpark} />
+                <StatCard to="teachers" icon={Users} tint="rgba(129,140,248,0.14)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSpark} />
+                <StatCard to="groups" icon={Layers} tint="rgba(52,211,153,0.14)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSpark} />
+                <StatCard to="courses" icon={Wallet} tint="rgba(251,191,36,0.14)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSpark} />
             </div>
 
             <div className="grid-main">
                 <div className="card">
                     <div className="card-head">
                         <div>
-                            <h3>Oxirgi 6 oyda qo'shilganlar</h3>
+                            <h3>Oxirgi {range === 12 ? '12 oy' : `${range} oy`}da qo'shilganlar</h3>
                             <small className="mono-sub">{stats.range}</small>
                         </div>
-                        <div className="legend"><span><i style={{ background: PALETTE[0] }} />O'quvchilar</span><span><i style={{ background: PALETTE[1] }} />O'qituvchilar</span></div>
+                        <div className="tabs">
+                            {[[3, '3 oy'], [6, '6 oy'], [12, '1 yil']].map(([v, l]) => (
+                                <button key={v} className={range === v ? 'on' : ''} onClick={() => setRange(v)}>{l}</button>
+                            ))}
+                        </div>
                     </div>
+                    <div className="legend"><span><i style={{ background: PALETTE[0] }} />O'quvchilar</span><span><i style={{ background: PALETTE[1] }} />O'qituvchilar</span></div>
                     <LineChart labels={stats.labels} series={[
                         { name: "O'quvchilar", color: PALETTE[0], values: stats.studentSeries },
                         { name: "O'qituvchilar", color: PALETTE[1], values: stats.teacherSeries },
@@ -399,6 +449,36 @@ function AdminDashboard() {
                     </div>
                 </div>
 
+            </div>
+
+            <div className="grid-2">
+                <div className="card">
+                    <div className="card-head"><div><h3>Bugungi jadval</h3></div><span className="count-chip">{todayLessons.length} ta dars</span></div>
+                    {todayLessons.length ? (
+                        <ul className="sched">
+                            {todayLessons.map(l => (
+                                <li key={l.id} className="clickable" onClick={() => go('groups', l.name)}>
+                                    <time>{l.time}</time>
+                                    <div><b>{l.name}</b><span>{l.sub}</span></div>
+                                    <em className={`st ${l.status}`}>{STATUS_TXT[l.status]}</em>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : <Empty text="Bugun darslar yo'q" />}
+                </div>
+
+                <div className="card">
+                    <div className="card-head"><h3>Tizim holati</h3><button className="link" onClick={() => go('settings')}>Sozlamalar →</button></div>
+                    <div className="mon">
+                        <div><Server size={18} /><span>Server</span><b className={loadError ? 'bad' : 'good'}>{loadError ? 'Ulanmagan' : 'Ulangan'}</b></div>
+                        <div><Activity size={18} /><span>API javob vaqti</span><b>{apiMs !== null ? `${apiMs} ms` : '—'}</b></div>
+                        <div><Database size={18} /><span>Jami yozuvlar</span><b>{students.length + teachers.length + courses.length + groups.length}</b></div>
+                        <div><RefreshCw size={18} /><span>Oxirgi yangilanish</span><b>{lastSync ? lastSync.toTimeString().slice(0, 5) : '—'}</b></div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid-1">
                 <div className="card">
                     <div className="card-head"><h3>So'nggi faollik</h3></div>
                     {stats.activity.length ? (
@@ -481,15 +561,15 @@ function AdminDashboard() {
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
-        <div className="shell neo" style={{ background: '#090e1a', position: 'relative', overflow: 'hidden' }}>
+        <div className={`shell neo ${theme}`} style={{ position: 'relative', overflow: 'hidden' }}>
             <style>{THEME_CSS}</style>
             <style>{CSS}</style>
             <style>{`
-                .shell.neo { background: #090e1a !important; }
+                .shell.neo.night { background: #090e1a !important; }
                 .shell.neo .main { background: transparent !important; position: relative; z-index: 2; }
-                .shell.neo .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
-                .shell.neo .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
-                .shell.neo .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
+                .shell.neo.night .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
+                .shell.neo.night .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
+                .shell.neo.night .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
                 .shell.neo .tag, .shell.neo .stat-code { display: none !important; }
             `}</style>
 
@@ -539,6 +619,7 @@ function AdminDashboard() {
                 />
             </div>
 
+            {acctOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 2 }} onClick={() => setAcctOpen(false)} />}
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>SmartEdu</b><span>Learning Center</span></div></div>
@@ -550,7 +631,18 @@ function AdminDashboard() {
                         </button>
                     ))}
                 </nav>
-                <button className="logout" onClick={logout}><LogOut size={18} /> Tizimdan chiqish</button>
+                <div className="acct-wrap">
+                    <button className="acct" onClick={() => setAcctOpen(o => !o)}>
+                        <span className="avatar lg">{initials(adminName)}</span>
+                        <div><b>{adminName}</b><span>Administrator</span></div>
+                        <ChevronDown size={16} />
+                    </button>
+                    {acctOpen && <div className="acct-menu">
+                        <button onClick={() => { go('settings'); setAcctOpen(false); }}><Settings size={15} /> Sozlamalar</button>
+                        <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Yangilash</button>
+                        <button className="out" onClick={logout}><LogOut size={15} /> Chiqish</button>
+                    </div>}
+                </div>
             </aside>
 
             <div className="main">
@@ -582,8 +674,11 @@ function AdminDashboard() {
                         )}
                     </div>
                     <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'}</button>
-                    <div className="profile clickable" title="Sozlamalar" onClick={() => go('settings')}><span className="avatar lg">{initials(adminName)}</span>
-                        <div><b>{adminName}</b><span>Administrator</span></div>
+                    <button className="theme-btn" onClick={toggleTheme} title="Mavzuni almashtirish">
+                        {theme === 'night' ? <Moon size={15} /> : <Sun size={15} />}{theme === 'night' ? 'Tungi' : 'Kunduzgi'}
+                    </button>
+                    <div className="profile clickable" title="Sozlamalar" onClick={() => go('settings')}>
+                        <div><b>SmartEdu</b><span>O'quv markazi</span></div><ChevronDown size={15} />
                     </div>
                 </header>
 
