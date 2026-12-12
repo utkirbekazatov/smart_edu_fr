@@ -120,6 +120,8 @@ function AdminDashboard() {
     const [query, setQuery] = useState('');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [modal, setModal] = useState(null); // 'student' | 'teacher' | 'course' | 'group'
+    const [returnTo, setReturnTo] = useState(null); // modal yopilganda qaysi oynaga qaytish
+    const [searchOpen, setSearchOpen] = useState(false);
     const [toast, setToast] = useState(null);
     const [busy, setBusy] = useState(false);
 
@@ -160,6 +162,13 @@ function AdminDashboard() {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
+    // Esc: oyna va qidiruv natijalarini yopadi
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); } };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
     /* ---- Amallar ---- */
     const run = async (fn, okText, errText) => {
         setBusy(true);
@@ -172,13 +181,13 @@ function AdminDashboard() {
         e.preventDefault();
         const ok = await run(() => axios.post(`${API}/admin/create-user`, newUser, { headers }),
             'Profil yaratildi', 'Profil yaratishda xatolik');
-        if (ok) { setModal(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); fetchData(); }
+        if (ok) { setModal(returnTo); setReturnTo(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); fetchData(); }
     };
     const createCourse = async (e) => {
         e.preventDefault();
         const ok = await run(() => axios.post(`${API}/admin/courses`, newCourse, { headers }),
             "Kurs qo'shildi", "Kurs qo'shishda xatolik");
-        if (ok) { setModal(null); setNewCourse({ name: '', price: '', description: '' }); fetchData(); }
+        if (ok) { setModal(returnTo); setReturnTo(null); setNewCourse({ name: '', price: '', description: '' }); fetchData(); }
     };
     const createGroup = async (e) => {
         e.preventDefault();
@@ -226,10 +235,10 @@ function AdminDashboard() {
             .sort((a, b) => b.count - a.count).slice(0, 5);
         const avgPrice = courses.length ? Math.round(courses.reduce((s, c) => s + Number(c.price || 0), 0) / courses.length) : 0;
         const activity = [
-            ...students.map(s => ({ t: s.created_at, color: PALETTE[2], title: "Yangi o'quvchi qo'shildi", sub: s.username || s.name })),
-            ...teachers.map(s => ({ t: s.created_at, color: PALETTE[1], title: "Yangi o'qituvchi qo'shildi", sub: s.username || s.name })),
-            ...courses.map(s => ({ t: s.created_at, color: PALETTE[3], title: "Yangi kurs qo'shildi", sub: s.name })),
-            ...groups.map(s => ({ t: s.created_at, color: PALETTE[0], title: 'Yangi guruh ochildi', sub: s.name })),
+            ...students.map(s => ({ t: s.created_at, color: PALETTE[2], to: 'students', title: "Yangi o'quvchi qo'shildi", sub: s.username || s.name })),
+            ...teachers.map(s => ({ t: s.created_at, color: PALETTE[1], to: 'teachers', title: "Yangi o'qituvchi qo'shildi", sub: s.username || s.name })),
+            ...courses.map(s => ({ t: s.created_at, color: PALETTE[3], to: 'courses', title: "Yangi kurs qo'shildi", sub: s.name })),
+            ...groups.map(s => ({ t: s.created_at, color: PALETTE[0], to: 'groups', title: 'Yangi guruh ochildi', sub: s.name })),
         ].filter(a => a.t).sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 6);
         return {
             labels: keys.map(k => MONTHS[k.m]),
@@ -247,16 +256,34 @@ function AdminDashboard() {
     const fStudents = students.filter(s => match(s.name, s.username));
     const fTeachers = teachers.filter(s => match(s.name, s.username));
     const fCourses = courses.filter(c => match(c.name));
-    const fGroups = groups.filter(g => match(g.name, g.course?.name, g.teacher?.name));
+    const fGroups = groups.filter(g => match(g.name, g.course?.name, g.teacher?.name, g.days));
 
     const FULL = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
     const nowD = new Date();
     const today = `${nowD.getDate()}-${FULL[nowD.getMonth()].toLowerCase()}, ${nowD.getFullYear()}`;
     const current = MENU.find(m => m.id === page);
 
+    // Bo'limga o'tish (ixtiyoriy qidiruv matni bilan)
+    const go = (id, text = '') => { setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
+    const closeModal = () => { setModal(null); setReturnTo(null); };
+    const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
+
+    // Umumiy qidiruv natijalari (Dashboard va Sozlamalarda ochiladi)
+    const hitGroups = !q ? [] : [
+        { id: 'students', label: "O'quvchilar", icon: GraduationCap, color: PALETTE[0], items: fStudents.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
+        { id: 'teachers', label: "O'qituvchilar", icon: Users, color: PALETTE[1], items: fTeachers.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
+        { id: 'courses', label: 'Kurslar', icon: BookOpen, color: PALETTE[3], items: fCourses.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: `${money(x.price)} so'm` })) },
+        { id: 'groups', label: 'Guruhlar', icon: Layers, color: PALETTE[2], items: fGroups.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.course?.name || '' })) },
+    ].filter(g => g.items.length);
+    const globalSearch = page === 'dashboard' || page === 'settings';
+    const onSearchKey = (e) => {
+        if (e.key === 'Enter' && globalSearch && hitGroups.length) go(hitGroups[0].id, query.trim());
+        if (e.key === 'Escape') { setQuery(''); setSearchOpen(false); e.currentTarget.blur(); }
+    };
+
     /* ---- Qismlar ---- */
-    const StatCard = ({ icon: Icon, tint, label, value, series, color, code }) => (
-        <div className="card stat">
+    const StatCard = ({ icon: Icon, tint, label, value, series, color, code, to }) => (
+        <div className="card stat clickable" role="button" tabIndex={0} onClick={() => go(to)} onKeyDown={e => e.key === 'Enter' && go(to)}>
             <span className="stat-code" style={{ color }}>{code}</span>
             <div className="stat-top">
                 <div className="stat-icon" style={{ background: tint, color }}><Icon size={22} /></div>
@@ -300,8 +327,8 @@ function AdminDashboard() {
                     {list.length ? list.map(g => (
                         <tr key={g.id}>
                             <td><b>{g.name}</b></td>
-                            <td>{g.course?.name || '-'}</td>
-                            <td>{g.teacher?.name || '-'}</td>
+                            <td>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
+                            <td>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
                             <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
                         </tr>
                     )) : <tr><td colSpan="4"><Empty text={q ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}
@@ -321,10 +348,10 @@ function AdminDashboard() {
         <>
             <PageHead title={`Xush kelibsiz, ${adminName}!`} sub="O'quv markazingizda bugun nima bo'layotgani." action={<div className="date-pill"><CalendarDays size={14} /> {today}</div>} />
             <div className="grid-4">
-                <StatCard code="NET-01" icon={GraduationCap} tint="rgba(45,212,196,0.16)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSeries} />
-                <StatCard code="NET-02" icon={Users} tint="rgba(139,124,246,0.16)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSeries} />
-                <StatCard code="NET-03" icon={Layers} tint="rgba(52,211,153,0.16)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSeries} />
-                <StatCard code="FIN-04" icon={Wallet} tint="rgba(245,183,59,0.16)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSeries} />
+                <StatCard to="students" code="NET-01" icon={GraduationCap} tint="rgba(45,212,196,0.16)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSeries} />
+                <StatCard to="teachers" code="NET-02" icon={Users} tint="rgba(139,124,246,0.16)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSeries} />
+                <StatCard to="groups" code="NET-03" icon={Layers} tint="rgba(52,211,153,0.16)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSeries} />
+                <StatCard to="courses" code="FIN-04" icon={Wallet} tint="rgba(245,183,59,0.16)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSeries} />
             </div>
 
             <div className="grid-main">
@@ -353,7 +380,7 @@ function AdminDashboard() {
                     {stats.activity.length ? (
                         <ul className="activity">
                             {stats.activity.map((a, i) => (
-                                <li key={i}><i style={{ background: a.color }} />
+                                <li key={i} className="clickable" onClick={() => go(a.to, a.sub)}><i style={{ background: a.color }} />
                                     <div><b>{a.title}</b><span>{a.sub}</span></div>
                                     <time>{timeAgo(a.t)}</time>
                                 </li>
@@ -371,7 +398,7 @@ function AdminDashboard() {
                             <Donut items={stats.byCourse} total={groups.length} centerLabel="Guruh" />
                             <ul className="donut-legend">
                                 {stats.byCourse.map((c, i) => (
-                                    <li key={c.label}><i style={{ background: PALETTE[i % PALETTE.length] }} />{c.label}<b>{c.value}</b></li>
+                                    <li key={c.label} className="clickable" onClick={() => go('groups', c.label)}><i style={{ background: PALETTE[i % PALETTE.length] }} />{c.label}<b>{c.value}</b></li>
                                 ))}
                             </ul>
                         </div>
@@ -379,11 +406,11 @@ function AdminDashboard() {
                 </div>
 
                 <div className="card">
-                    <div className="card-head"><h3>Band o'qituvchilar</h3><button className="link" onClick={() => setPage('teachers')}>Hammasi →</button></div>
+                    <div className="card-head"><h3>Band o'qituvchilar</h3><button className="link" onClick={() => go('teachers')}>Hammasi →</button></div>
                     {stats.teacherLoad.length ? (
                         <ul className="rank">
                             {stats.teacherLoad.map((t, i) => (
-                                <li key={t.id}><span className="rank-no">{i + 1}</span><span className="avatar">{initials(t.name)}</span>
+                                <li key={t.id} className="clickable" onClick={() => go('teachers', t.name)}><span className="rank-no">{i + 1}</span><span className="avatar">{initials(t.name)}</span>
                                     <div><b>{t.name}</b><span>{t.username}</span></div>
                                     <em>{t.count} guruh</em>
                                 </li>
@@ -408,7 +435,7 @@ function AdminDashboard() {
             <div className="card"><div className="table-wrap"><table>
                 <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th></tr></thead>
                 <tbody>{fCourses.length ? fCourses.map(c => (
-                    <tr key={c.id}><td><b>{c.name}</b></td><td>{money(c.price)} so'm</td><td className="muted">{groups.filter(g => g.course_id === c.id).length} ta</td></tr>
+                    <tr key={c.id}><td><b>{c.name}</b></td><td>{money(c.price)} so'm</td><td className="muted">{(() => { const n = groups.filter(g => g.course_id === c.id).length; return n ? <button className="linkish" onClick={() => go('groups', c.name)}>{n} ta →</button> : '0 ta'; })()}</td></tr>
                 )) : <tr><td colSpan="3"><Empty text={q ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
             </table></div></div></>);
         if (page === 'groups') return (<>
@@ -439,8 +466,9 @@ function AdminDashboard() {
                 <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>SmartEdu</b><span>Learning Center</span></div></div>
                 <nav>
                     {MENU.map(m => (
-                        <button key={m.id} className={page === m.id ? 'active' : ''} onClick={() => { setPage(m.id); setQuery(''); setSidebarOpen(false); }}>
+                        <button key={m.id} className={page === m.id ? 'active' : ''} onClick={() => go(m.id)}>
                             <m.icon size={19} />{m.label}
+                            {counts[m.id] !== undefined && <em className="nav-count">{counts[m.id]}</em>}
                         </button>
                     ))}
                 </nav>
@@ -451,10 +479,32 @@ function AdminDashboard() {
                 <header className="topbar">
                     <button className="menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={22} /></button>
                     <div className="search"><Search size={17} />
-                        <input placeholder={`Qidirish: ${current?.label.toLowerCase()}...`} value={query} onChange={e => setQuery(e.target.value)} />
+                        <input
+                            placeholder={globalSearch ? "Qidirish: o'quvchi, o'qituvchi, kurs, guruh..." : `Qidirish: ${current?.label.toLowerCase()}...`}
+                            value={query}
+                            onChange={e => { setQuery(e.target.value); setSearchOpen(true); }}
+                            onFocus={() => setSearchOpen(true)}
+                            onBlur={() => setSearchOpen(false)}
+                            onKeyDown={onSearchKey}
+                        />
+                        {query && <button className="search-clear" title="Tozalash" onMouseDown={e => e.preventDefault()} onClick={() => setQuery('')}><X size={15} /></button>}
+                        {globalSearch && searchOpen && q && (
+                            <div className="search-pop" onMouseDown={e => e.preventDefault()}>
+                                {hitGroups.length ? hitGroups.map(g => (
+                                    <div key={g.id} className="sp-group">
+                                        <div className="sp-title"><g.icon size={13} color={g.color} /> {g.label}</div>
+                                        {g.items.map(it => (
+                                            <button key={it.key} className="sp-item" onClick={() => go(g.id, it.title)}>
+                                                <b>{it.title}</b><span>{it.sub}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )) : <div className="sp-empty">Hech narsa topilmadi</div>}
+                            </div>
+                        )}
                     </div>
-                    <div className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`}><i />{loadError ? 'ULANISH XATOSI' : loading ? 'ULANMOQDA' : 'TIZIM FAOL'}</div>
-                    <div className="profile"><span className="avatar lg">{initials(adminName)}</span>
+                    <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'ULANISH XATOSI' : loading ? 'ULANMOQDA' : 'TIZIM FAOL'}</button>
+                    <div className="profile clickable" title="Sozlamalar" onClick={() => go('settings')}><span className="avatar lg">{initials(adminName)}</span>
                         <div><b>{adminName}</b><span>Administrator</span></div>
                     </div>
                 </header>
@@ -469,11 +519,11 @@ function AdminDashboard() {
             </div>
 
             {modal && (
-                <div className="modal-bg" onClick={() => setModal(null)}>
+                <div className="modal-bg" onClick={closeModal}>
                     <div className="modal" onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
                             <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : 'Yangi guruh'}</h3>
-                            <button className="icon-btn" onClick={() => setModal(null)}><X size={18} /></button>
+                            <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
 
                         {isUserModal && (
@@ -497,6 +547,15 @@ function AdminDashboard() {
 
                         {modal === 'group' && (
                             <form className="form" onSubmit={createGroup}>
+                                {(!courses.length || !teachers.length) && (
+                                    <div className="need">
+                                        <b>Guruh ochish uchun avval kerak:</b>
+                                        <div className="need-row">
+                                            {!courses.length && <button type="button" className="btn ghost" onClick={() => { setReturnTo('group'); setModal('course'); }}><Plus size={15} /> Kurs qo'shish</button>}
+                                            {!teachers.length && <button type="button" className="btn ghost" onClick={() => { setReturnTo('group'); setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><Plus size={15} /> O'qituvchi qo'shish</button>}
+                                        </div>
+                                    </div>
+                                )}
                                 <label>Guruh nomi<input placeholder="Masalan: EN-1" value={newGroup.name} onChange={e => setNewGroup({ ...newGroup, name: e.target.value })} required /></label>
                                 <div className="two">
                                     <label>Kurs<select value={newGroup.course_id} onChange={e => setNewGroup({ ...newGroup, course_id: e.target.value })} required>
@@ -508,7 +567,7 @@ function AdminDashboard() {
                                     <label>Kunlar<input placeholder="Toq / Juft" value={newGroup.days} onChange={e => setNewGroup({ ...newGroup, days: e.target.value })} required /></label>
                                     <label>Boshlanish vaqti<input type="time" value={newGroup.start_time} onChange={e => setNewGroup({ ...newGroup, start_time: e.target.value })} required /></label>
                                 </div>
-                                <button className="btn primary" disabled={busy}>Guruhni yaratish</button>
+                                <button className="btn primary" disabled={busy || !courses.length || !teachers.length}>Guruhni yaratish</button>
                             </form>
                         )}
                     </div>
