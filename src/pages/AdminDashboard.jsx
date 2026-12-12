@@ -18,7 +18,7 @@ const MENU = [
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 
-const PALETTE = ['#2dd4c4', '#8b7cf6', '#34d399', '#f5b73b', '#f87171', '#38bdf8'];
+const PALETTE = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const FULL_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
 const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
 
@@ -63,20 +63,20 @@ function LineChart({ labels, series }) {
         <svg viewBox={`0 0 ${w} ${h}`} className="chart-svg">
             {ticks.map(t => (
                 <g key={t}>
-                    <line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.07)" strokeDasharray="3 4" />
-                    <text x={pl - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#7f8aa3">{t}</text>
+                    <line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 4" />
+                    <text x={pl - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{t}</text>
                 </g>
             ))}
             {labels.map((l, i) => (
-                <text key={l + i} x={x(i)} y={h - 8} textAnchor="middle" fontSize="11" fill="#7f8aa3">{l}</text>
+                <text key={l + i} x={x(i)} y={h - 8} textAnchor="middle" fontSize="11" fill="#94a3b8">{l}</text>
             ))}
             {series.map(s => {
                 const d = s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
                 return (
                     <g key={s.name}>
-                        <path d={`${d} L${x(labels.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={s.color} opacity="0.13" />
+                        <path d={`${d} L${x(labels.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={s.color} opacity="0.12" />
                         <path d={d} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                        {s.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill="#0a1020" stroke={s.color} strokeWidth="2" />)}
+                        {s.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill="#0f172a" stroke={s.color} strokeWidth="2" />)}
                     </g>
                 );
             })}
@@ -89,7 +89,7 @@ function Donut({ items, total, centerLabel }) {
     let offset = 0;
     return (
         <svg viewBox="0 0 140 140" className="donut">
-            <circle cx="70" cy="70" r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="20" />
+            <circle cx="70" cy="70" r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="20" />
             {total > 0 && items.map((it, i) => {
                 const len = (it.value / total) * c;
                 const el = (
@@ -100,8 +100,8 @@ function Donut({ items, total, centerLabel }) {
                 offset += len;
                 return el;
             })}
-            <text x="70" y="68" textAnchor="middle" fontSize="22" fontWeight="700" fill="#eef4ff">{total}</text>
-            <text x="70" y="86" textAnchor="middle" fontSize="11" fill="#7f8aa3">{centerLabel}</text>
+            <text x="70" y="68" textAnchor="middle" fontSize="22" fontWeight="700" fill="#f8fafc">{total}</text>
+            <text x="70" y="86" textAnchor="middle" fontSize="11" fill="#94a3b8">{centerLabel}</text>
         </svg>
     );
 }
@@ -198,7 +198,7 @@ function AdminDashboard() {
     const resetPassword = async (id, role, name) => {
         const np = prompt(`"${name}" uchun yangi parol (kamida 3 ta belgi):`);
         if (np === null) return;
-        if (np.trim().length < 3) return notify('Parol kamida 3 ta belgi bo\'lsin', 'err');
+        if (np.trim().length < 3) return notify("Parol kamida 3 ta belgi bo'lsin", 'err');
         run(() => axios.post(`${API}/admin/reset-password`, { id, role, new_password: np }, { headers }),
             'Parol yangilandi', 'Parolni yangilashda xatolik');
     };
@@ -242,7 +242,7 @@ function AdminDashboard() {
         ].filter(a => a.t).sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 6);
         return {
             labels: keys.map(k => MONTHS[k.m]),
-            range: `${FULL_MONTHS[keys[0].m]} — ${FULL_MONTHS[keys[5].m]}, ${keys[5].y}`.toUpperCase(),
+            range: `${FULL_MONTHS[keys[0].m]} — ${FULL_MONTHS[keys[5].m]}, ${keys[5].y}`,
             studentSeries: bucket(students),
             teacherSeries: bucket(teachers),
             courseSeries: bucket(courses),
@@ -282,9 +282,8 @@ function AdminDashboard() {
     };
 
     /* ---- Qismlar ---- */
-    const StatCard = ({ icon: Icon, tint, label, value, series, color, code, to }) => (
+    const StatCard = ({ icon: Icon, tint, label, value, series, color, to }) => (
         <div className="card stat clickable" role="button" tabIndex={0} onClick={() => go(to)} onKeyDown={e => e.key === 'Enter' && go(to)}>
-            <span className="stat-code" style={{ color }}>{code}</span>
             <div className="stat-top">
                 <div className="stat-icon" style={{ background: tint, color }}><Icon size={22} /></div>
                 <div>
@@ -348,15 +347,19 @@ function AdminDashboard() {
         <>
             <PageHead title={`Xush kelibsiz, ${adminName}!`} sub="O'quv markazingizda bugun nima bo'layotgani." action={<div className="date-pill"><CalendarDays size={14} /> {today}</div>} />
             <div className="grid-4">
-                <StatCard to="students" code="NET-01" icon={GraduationCap} tint="rgba(45,212,196,0.16)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSeries} />
-                <StatCard to="teachers" code="NET-02" icon={Users} tint="rgba(139,124,246,0.16)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSeries} />
-                <StatCard to="groups" code="NET-03" icon={Layers} tint="rgba(52,211,153,0.16)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSeries} />
-                <StatCard to="courses" code="FIN-04" icon={Wallet} tint="rgba(245,183,59,0.16)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSeries} />
+                <StatCard to="students" icon={GraduationCap} tint="rgba(56,189,248,0.14)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSeries} />
+                <StatCard to="teachers" icon={Users} tint="rgba(129,140,248,0.14)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSeries} />
+                <StatCard to="groups" icon={Layers} tint="rgba(52,211,153,0.14)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSeries} />
+                <StatCard to="courses" icon={Wallet} tint="rgba(251,191,36,0.14)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSeries} />
             </div>
 
             <div className="grid-main">
                 <div className="card">
-                    <div className="card-head"><div><h3>Oxirgi 6 oyda qo'shilganlar</h3><small className="mono-sub">TELEMETRIYA: {stats.range}</small></div>
+                    <div className="card-head">
+                        <div>
+                            <h3>Oxirgi 6 oyda qo'shilganlar</h3>
+                            <small className="mono-sub">{stats.range}</small>
+                        </div>
                         <div className="legend"><span><i style={{ background: PALETTE[0] }} />O'quvchilar</span><span><i style={{ background: PALETTE[1] }} />O'qituvchilar</span></div>
                     </div>
                     <LineChart labels={stats.labels} series={[
@@ -366,17 +369,17 @@ function AdminDashboard() {
                 </div>
 
                 <div className="card">
-                    <div className="card-head"><h3>Tezkor amallar</h3><span className="tag">CMD</span></div>
+                    <div className="card-head"><h3>Tezkor amallar</h3></div>
                     <div className="quick">
-                        <button onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(45,212,196,0.16)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>
-                        <button onClick={() => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(139,124,246,0.16)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>
-                        <button onClick={() => setModal('course')}><span style={{ background: 'rgba(245,183,59,0.16)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>
-                        <button onClick={() => setModal('group')}><span style={{ background: 'rgba(52,211,153,0.16)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>
+                        <button onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>
+                        <button onClick={() => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>
+                        <button onClick={() => setModal('course')}><span style={{ background: 'rgba(251,191,36,0.14)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>
+                        <button onClick={() => setModal('group')}><span style={{ background: 'rgba(52,211,153,0.14)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>
                     </div>
                 </div>
 
                 <div className="card">
-                    <div className="card-head"><h3>So'nggi faollik</h3><span className="tag">AUDIT LOG</span></div>
+                    <div className="card-head"><h3>So'nggi faollik</h3></div>
                     {stats.activity.length ? (
                         <ul className="activity">
                             {stats.activity.map((a, i) => (
@@ -459,7 +462,9 @@ function AdminDashboard() {
     return (
         <div className="shell neo">
             <style>{THEME_CSS}{CSS}</style>
-            <div className="aurora" />
+            <div className="aurora">
+                <div className="aurora-orb" />
+            </div>
 
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
@@ -503,7 +508,7 @@ function AdminDashboard() {
                             </div>
                         )}
                     </div>
-                    <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'ULANISH XATOSI' : loading ? 'ULANMOQDA' : 'TIZIM FAOL'}</button>
+                    <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'}</button>
                     <div className="profile clickable" title="Sozlamalar" onClick={() => go('settings')}><span className="avatar lg">{initials(adminName)}</span>
                         <div><b>{adminName}</b><span>Administrator</span></div>
                     </div>
@@ -578,6 +583,5 @@ function AdminDashboard() {
         </div>
     );
 }
-
 
 export default AdminDashboard;
