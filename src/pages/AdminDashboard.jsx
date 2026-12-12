@@ -37,8 +37,6 @@ function timeAgo(iso) {
     return `${Math.floor(d / 30)} oy oldin`;
 }
 
-/* ---------- Kichik grafik komponentlari (SVG) ---------- */
-
 function Sparkline({ values, color }) {
     const w = 140, h = 40;
     const max = Math.max(...values, 1);
@@ -106,8 +104,6 @@ function Donut({ items, total, centerLabel }) {
     );
 }
 
-/* ---------- Asosiy komponent ---------- */
-
 function AdminDashboard() {
     const [teachers, setTeachers] = useState([]);
     const [students, setStudents] = useState([]);
@@ -168,7 +164,6 @@ function AdminDashboard() {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
-    /* ---- Amallar ---- */
     const run = async (fn, okText, errText) => {
         setBusy(true);
         try { await fn(); notify(okText); return true; }
@@ -215,7 +210,6 @@ function AdminDashboard() {
     };
     const logout = () => { localStorage.clear(); window.location.replace('/'); };
 
-    /* ---- Hisoblangan ma'lumotlar ---- */
     const stats = useMemo(() => {
         const now = new Date();
         const keys = Array.from({ length: 6 }, (_, i) => {
@@ -278,7 +272,6 @@ function AdminDashboard() {
         if (e.key === 'Escape') { setQuery(''); setSearchOpen(false); e.currentTarget.blur(); }
     };
 
-    /* ---- Qismlar ---- */
     const StatCard = ({ icon: Icon, tint, label, value, series, color, to }) => (
         <div className="card stat clickable" role="button" tabIndex={0} onClick={() => go(to)} onKeyDown={e => e.key === 'Enter' && go(to)}>
             <div className="stat-top">
@@ -457,57 +450,75 @@ function AdminDashboard() {
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
-        <div className="shell neo">
-            <style>{THEME_CSS}{CSS}</style>
+        <div className="shell neo" style={{ background: '#090e1a', position: 'relative', overflow: 'hidden' }}>
+            <style>{`
+                ${CSS}
+                ${THEME_CSS}
+                .shell.neo { background: #090e1a !important; }
+                .shell.neo .main { background: transparent !important; position: relative; z-index: 2; }
+                .shell.neo .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
+                .shell.neo .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
+                .shell.neo .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
+                .shell.neo .tag, .shell.neo .stat-code { display: none !important; }
+
+                @keyframes smartBlur1 {
+                    0%   { transform: translate(0px, 0px) scale(1); }
+                    50%  { transform: translate(260px, 140px) scale(1.25); }
+                    100% { transform: translate(120px, 280px) scale(0.95); }
+                }
+                @keyframes smartBlur2 {
+                    0%   { transform: translate(0px, 0px) scale(1); }
+                    50%  { transform: translate(-240px, -140px) scale(1.2); }
+                    100% { transform: translate(-320px, 90px) scale(0.95); }
+                }
+                @keyframes smartBlur3 {
+                    0%   { transform: translate(0px, 0px) scale(0.9); }
+                    100% { transform: translate(-220px, 180px) scale(1.25); }
+                }
+                .smart-orb-1 { animation: smartBlur1 8s ease-in-out infinite alternate !important; }
+                .smart-orb-2 { animation: smartBlur2 10s ease-in-out infinite alternate !important; }
+                .smart-orb-3 { animation: smartBlur3 7s ease-in-out infinite alternate !important; }
+            `}</style>
 
             {/* Harakatlanuvchi Moving Blur qatlami */}
-            <div
-                className="aurora"
-                style={{
-                    position: 'absolute',
-                    inset: 0,
-                    zIndex: 0,
-                    overflow: 'hidden',
-                    pointerEvents: 'none',
-                }}
-            >
+            <div style={{ position: 'absolute', inset: 0, zIndex: 1, overflow: 'hidden', pointerEvents: 'none' }}>
                 <div
-                    className="blur-blob-1"
+                    className="smart-orb-1"
                     style={{
                         position: 'absolute',
-                        top: '-10%',
-                        left: '-5%',
+                        top: '-5%',
+                        left: '0%',
+                        width: '460px',
+                        height: '460px',
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(56,189,248,0.65) 0%, rgba(56,189,248,0) 70%)',
+                        filter: 'blur(65px)',
+                    }}
+                />
+                <div
+                    className="smart-orb-2"
+                    style={{
+                        position: 'absolute',
+                        bottom: '-10%',
+                        right: '0%',
                         width: '500px',
                         height: '500px',
                         borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(56, 189, 248, 0) 70%)',
-                        filter: 'blur(70px)',
-                    }}
-                />
-                <div
-                    className="blur-blob-2"
-                    style={{
-                        position: 'absolute',
-                        bottom: '-15%',
-                        right: '-5%',
-                        width: '550px',
-                        height: '550px',
-                        borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(129, 140, 248, 0.5) 0%, rgba(129, 140, 248, 0) 70%)',
-                        filter: 'blur(80px)',
-                    }}
-                />
-                <div
-                    className="blur-blob-3"
-                    style={{
-                        position: 'absolute',
-                        top: '30%',
-                        left: '35%',
-                        width: '420px',
-                        height: '420px',
-                        borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(45, 212, 191, 0.4) 0%, rgba(45, 212, 191, 0) 70%)',
+                        background: 'radial-gradient(circle, rgba(129,140,248,0.6) 0%, rgba(129,140,248,0) 70%)',
                         filter: 'blur(75px)',
+                    }}
+                />
+                <div
+                    className="smart-orb-3"
+                    style={{
+                        position: 'absolute',
+                        top: '25%',
+                        left: '35%',
+                        width: '400px',
+                        height: '400px',
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(45,212,191,0.5) 0%, rgba(45,212,191,0) 70%)',
+                        filter: 'blur(70px)',
                     }}
                 />
             </div>
