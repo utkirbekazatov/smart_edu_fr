@@ -285,4 +285,7 @@ body:has(.shell.neo.day){background-color:#dfe5f0 !important}
 @media(max-width:700px){.neo .mini-stats{grid-template-columns:1fr}}
 .shell.neo.day .mini-stats b{color:#0f172a}.shell.neo.day .seg{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1)}
 .shell.neo.day .seg button.on{color:#0369a1}.shell.neo.day .filter-bar{border-bottom-color:rgba(15,23,42,.08)}
+.neo .ms-ico.y{background:rgba(251,191,36,.14);color:#fbbf24}
+.neo .avatar.sq{border-radius:10px;font-size:12px;font-weight:700}
+.neo .mini-stats b{word-break:break-word}
 `;
