@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -132,6 +132,8 @@ function AdminDashboard() {
     const [busy, setBusy] = useState(false);
     const [range, setRange] = useState(6);
     const [stuFilter, setStuFilter] = useState('all');
+    const [pwConfirm, setPwConfirm] = useState('');
+    const [showPw, setShowPw] = useState(false);
     const [tFilter, setTFilter] = useState('all');
     const [cFilter, setCFilter] = useState('all');
     const [gFilter, setGFilter] = useState('all');
@@ -266,6 +268,8 @@ function AdminDashboard() {
     };
     const changePassword = async (e) => {
         e.preventDefault();
+        if (pw.new_password !== pwConfirm) return notify('Yangi parollar bir xil emas', 'err');
+        if (pw.new_password === pw.old_password) return notify('Yangi parol eskisidan farq qilsin', 'err');
         const ok = await run(() => axios.post(`${API}/user/change-password`, pw, { headers }),
             "Parol o'zgardi, qaytadan kiring", "Parolni o'zgartirib bo'lmadi");
         if (ok) { localStorage.clear(); setTimeout(() => window.location.replace('/login'), 1200); }
@@ -688,16 +692,60 @@ function AdminDashboard() {
                     </table></div>
                 </div></>);
         }
+        const pv = pw.new_password;
+        const score = (pv.length >= 6 ? 1 : 0) + (pv.length >= 10 ? 1 : 0) + (/[A-Z]/.test(pv) && /[a-z]/.test(pv) ? 1 : 0) + (/\d/.test(pv) && /[^A-Za-z0-9]/.test(pv) ? 1 : 0);
+        const scoreTxt = !pv ? 'KUTILMOQDA' : ['JUDA ZAIF', 'ZAIF', "O'RTACHA", 'YAXSHI', 'KUCHLI'][score];
+        const ua = navigator.userAgent;
+        const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Brauzer';
+        const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+        const pwType = showPw ? 'text' : 'password';
         return (<>
-            <PageHead title="Sozlamalar" sub="Hisobingiz xavfsizligi" />
-            <div className="card narrow">
-                <div className="card-head"><h3><Lock size={17} /> Parolni o'zgartirish</h3></div>
-                <form onSubmit={changePassword} className="form">
-                    <label>Eski parol<input type="password" value={pw.old_password} onChange={e => setPw({ ...pw, old_password: e.target.value })} required /></label>
-                    <label>Yangi parol<input type="password" minLength={3} value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} required /></label>
-                    <button className="btn primary" disabled={busy}>Parolni saqlash</button>
-                    <p className="hint">Saqlangandan so'ng tizimdan chiqarilasiz va yangi parol bilan qayta kirasiz.</p>
-                </form>
+            <PageHead title="Sozlamalar" sub="Hisob xavfsizligi va tizim sozlamalari" />
+            <div className="set-grid">
+                <div className="card">
+                    <div className="card-head"><div><h3><Lock size={17} /> Parolni o'zgartirish</h3><small className="mono-sub">Kirish kalitini muntazam yangilab turing</small></div></div>
+                    <form onSubmit={changePassword} className="form">
+                        <label>Eski parol<div className="pw-field"><input type={pwType} value={pw.old_password} onChange={e => setPw({ ...pw, old_password: e.target.value })} placeholder="Joriy parolni kiriting" required />
+                            <button type="button" onClick={() => setShowPw(v => !v)} title="Ko'rsatish">{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
+                        <div className="two">
+                            <label>Yangi parol<input type={pwType} minLength={3} value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} placeholder="Kamida 3 ta belgi" required /></label>
+                            <label>Parolni tasdiqlash<input type={pwType} value={pwConfirm} onChange={e => setPwConfirm(e.target.value)} placeholder="Yangi parolni takrorlang" required /></label>
+                        </div>
+                        <div className="strength"><span>PAROL KUCHI</span><b>{scoreTxt}</b></div>
+                        <div className="meter">{[0, 1, 2, 3].map(i => <i key={i} className={i < score ? `on s${score}` : ''} />)}</div>
+                        {pwConfirm && pv !== pwConfirm && <p className="hint bad">Parollar mos kelmayapti</p>}
+                        <button className="btn primary" disabled={busy}>Parolni saqlash</button>
+                        <p className="hint">Saqlangandan so'ng tizimdan chiqarilasiz va yangi parol bilan qayta kirasiz.</p>
+                    </form>
+                </div>
+
+                <div className="set-col">
+                    <div className="card">
+                        <div className="card-head"><div><h3><User size={17} /> Administrator profili</h3><small className="mono-sub">Hisob ma'lumotlari</small></div></div>
+                        <dl className="kv">
+                            <div><dt>Ism</dt><dd>{adminName}</dd></div>
+                            <div><dt>Rol</dt><dd>Administrator</dd></div>
+                            <div><dt>Markaz</dt><dd>SmartEdu Learning Center</dd></div>
+                        </dl>
+                    </div>
+
+                    <div className="card">
+                        <div className="card-head"><div><h3><Monitor size={17} /> Joriy seans</h3><small className="mono-sub">Siz hozir ulangan qurilma</small></div><span className="count-chip">Faol</span></div>
+                        <dl className="kv">
+                            <div><dt>Qurilma</dt><dd>{browser}{os ? ` — ${os}` : ''}</dd></div>
+                            <div><dt>Server</dt><dd className={loadError ? 'bad' : 'good'}>{loadError ? 'Ulanmagan' : `Ulangan${apiMs !== null ? ` · ${apiMs} ms` : ''}`}</dd></div>
+                        </dl>
+                        <button className="btn ghost wide" onClick={logout}><LogOut size={15} /> Tizimdan chiqish</button>
+                    </div>
+
+                    <div className="card">
+                        <div className="card-head"><div><h3><Sun size={17} /> Ko'rinish</h3><small className="mono-sub">Interfeys mavzusi</small></div></div>
+                        <div className="seg wide">
+                            <button className={theme === 'night' ? 'on' : ''} onClick={() => theme !== 'night' && toggleTheme()}><Moon size={14} /> Tungi</button>
+                            <button className={theme === 'day' ? 'on' : ''} onClick={() => theme !== 'day' && toggleTheme()}><Sun size={14} /> Kunduzgi</button>
+                        </div>
+                    </div>
+                </div>
             </div></>);
     };
 
