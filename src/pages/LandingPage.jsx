@@ -4,7 +4,7 @@ import axios from 'axios';
 import { 
     Users, BookOpen, Trophy, ArrowRight, Book, GraduationCap, 
     Phone, Mail, MapPin, Send, Code2, Brain, Award, Briefcase, Clock, Video,
-    MonitorPlay, CheckCircle2, Target, Rocket, MessageSquareQuote, Cpu
+    MonitorPlay, CheckCircle2, Target, Rocket, MessageSquareQuote, Cpu, Menu, X
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -45,6 +45,7 @@ function LandingPage() {
     const navigate = useNavigate();
     const [data, setData] = useState(null);
     const [status, setStatus] = useState('loading'); // loading | ok | error
+    const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
         let alive = true;
@@ -72,7 +73,7 @@ function LandingPage() {
             
             <style>
                 {`
-                .nav-link { color: #A3AED0; font-size: 14px; font-weight: 500; cursor: pointer; position: relative; padding-bottom: 6px; transition: color 0.3s ease; white-space: nowrap; }
+                .nav-link { color: #A3AED0; font-size: 15.5px; font-weight: 500; cursor: pointer; position: relative; padding-bottom: 6px; transition: color 0.3s ease; white-space: nowrap; }
                 .nav-link::after { content: ''; position: absolute; width: 100%; height: 2px; bottom: 0; left: 0; background-color: #00B4D8; transform: scaleX(0); transform-origin: bottom left; transition: transform 0.3s ease-out; }
                 .nav-link:hover::after { transform: scaleX(1); }
                 .nav-link:hover { color: #00B4D8; }
@@ -82,7 +83,7 @@ function LandingPage() {
                 .btn-blue:hover { background: #0088CC; box-shadow: 0 0 20px rgba(0, 136, 204, 0.4); transform: translateY(-2px); }
                 .btn-gold { background: #CA9E2C; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; white-space: nowrap; transition: all 0.3s ease; }
                 .btn-gold:hover { background: #D4A336; box-shadow: 0 4px 15px rgba(202, 158, 44, 0.3); transform: translateY(-2px); }
-                .btn-outline { background: #111A24; color: white; border: 1px solid #1F2E40; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.3s ease; }
+                .btn-outline { background: #111A24; color: white; border: 1px solid #1F2E40; padding: 12px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.3s ease; }
                 .btn-outline:hover { background: #182433; border-color: #304761; }
 
                 .contact-input { width: 100%; background: #050B14; border: 1px solid rgba(255, 255, 255, 0.1); color: #FFFFFF; padding: 15px 20px; border-radius: 8px; font-size: 15px; outline: none; transition: all 0.3s ease; box-sizing: border-box; margin-bottom: 20px; }
@@ -90,6 +91,20 @@ function LandingPage() {
                 .contact-input::placeholder { color: #4B5563; }
 
 
+                .nav-main { display: flex; gap: 32px; align-items: center; }
+                .menu-toggle { display: none; background: none; border: none; color: #fff; cursor: pointer; padding: 4px; }
+                @media (max-width: 1380px) { .nav-main { gap: 20px; } .nav-link { font-size: 14.5px; } }
+                @media (max-width: 1060px) {
+                    .menu-toggle { display: flex; }
+                    .nav-main { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 0; padding: 10px 4% 18px; background: rgba(5,12,22,0.98); border-bottom: 1px solid rgba(255,255,255,0.06); }
+                    .nav-main.open { display: flex; }
+                    .nav-main .nav-link { width: 100%; text-align: left; padding: 14px 0; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+                    .nav-main .nav-link::after { display: none; }
+                }
+                @media (max-width: 480px) {
+                    .btn-outline { padding: 9px 12px; font-size: 13px; }
+                    .logo-text span:last-child { font-size: 20px !important; }
+                }
                 .sec { padding: 80px 4%; }
                 .sec.alt { background: #09101E; }
                 .sec-head { text-align: center; margin-bottom: 48px; }
@@ -147,8 +162,8 @@ function LandingPage() {
                 }
                 .hero-glow {
                     position: absolute;
-                    width: 400px;
-                    height: 400px;
+                    width: min(400px, 90vw);
+                    height: min(400px, 90vw);
                     background: radial-gradient(circle, rgba(0,180,216,0.15) 0%, rgba(0,0,0,0) 70%);
                     top: 50%;
                     left: 50%;
@@ -164,21 +179,21 @@ function LandingPage() {
                 position: 'fixed', top: 0, left: 0, width: '100%', boxSizing: 'border-box',
                 zIndex: 1000, backgroundColor: 'rgba(5, 12, 22, 0.9)',
                 backdropFilter: 'blur(12px)', display: 'flex', justifyContent: 'space-between', 
-                alignItems: 'center', padding: '15px 4%', borderBottom: '1px solid rgba(255,255,255,0.03)', gap: '20px'
+                alignItems: 'center', padding: '18px max(4%, calc((100% - 1320px) / 2))', borderBottom: '1px solid rgba(255,255,255,0.03)', gap: '20px'
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
                     <div style={{ background: 'rgba(0, 180, 216, 0.1)', padding: '8px', borderRadius: '8px', color: '#00B4D8' }}>
-                        <GraduationCap size={24} />
+                        <GraduationCap size={30} />
                     </div>
                     <div className="logo-text" style={{ display: 'flex', flexDirection: 'column', lineHeight: '1.1' }}>
                         <span style={{ fontSize: '9px', letterSpacing: '2px', color: '#8B95A5', fontWeight: 'bold' }}>ZAMONAVIY</span>
-                        <span style={{ fontSize: '20px', fontWeight: '900', color: '#FFFFFF', letterSpacing: '0.5px' }}>
+                        <span style={{ fontSize: '25px', fontWeight: '900', color: '#FFFFFF', letterSpacing: '0.5px' }}>
                             SmartEdu<span style={{ color: '#00B4D8' }}>.</span>
                         </span>
                     </div>
                 </div>
 
-                <nav style={{ display: 'flex', gap: '22px', alignItems: 'center', overflowX: 'auto' }}>
+                <nav className={`nav-main ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
                     <span className="nav-link" onClick={() => scrollToSection('about')}>Biz haqimizda</span>
                     <span className="nav-link" onClick={() => scrollToSection('instructors')}>Instruktorlar</span>
                     <span className="nav-link" onClick={() => scrollToSection('success-stories')}>Success Stories</span>
@@ -188,9 +203,12 @@ function LandingPage() {
                     <span className="nav-link" onClick={() => scrollToSection('contact')}>Aloqa</span>
                 </nav>
 
-                <div style={{ flexShrink: 0 }}>
+                <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <button onClick={() => navigate('/login')} className="btn-outline">
                         Kabinetga kirish
+                    </button>
+                    <button className="menu-toggle" aria-label="Menyu" onClick={() => setMenuOpen(o => !o)}>
+                        {menuOpen ? <X size={26} /> : <Menu size={26} />}
                     </button>
                 </div>
             </header>
@@ -199,7 +217,7 @@ function LandingPage() {
             {/* Header fixed bo'lgani uchun, bu blok tepaga kirib ketmasligi uchun paddingTop qo'shildi */}
             <div id="about" style={{position: 'relative', paddingTop: '100px' }}>
                 <main style={{ 
-                    padding: '40px 4% 80px', 
+                    padding: '40px max(4%, calc((100% - 1320px) / 2)) 80px', 
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'space-between', 
