@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -131,6 +131,7 @@ function AdminDashboard() {
     const [toast, setToast] = useState(null);
     const [busy, setBusy] = useState(false);
     const [range, setRange] = useState(6);
+    const [stuFilter, setStuFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
     const [apiMs, setApiMs] = useState(null);
     const [lastSync, setLastSync] = useState(null);
@@ -528,9 +529,52 @@ function AdminDashboard() {
 
     const renderPage = () => {
         if (page === 'dashboard') return renderDashboard();
-        if (page === 'students') return (<>
-            <PageHead title="O'quvchilar" sub={`Jami: ${students.length} ta`} action={<button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button>} />
-            <div className="card"><UserTable list={fStudents} role="student" /></div></>);
+        if (page === 'students') {
+            const DAY = 86400000, nowT = Date.now(), nd = new Date(nowT);
+            const age = (u) => u.created_at ? nowT - new Date(u.created_at).getTime() : Infinity;
+            const thisMonth = (u) => { if (!u.created_at) return false; const d = new Date(u.created_at); return d.getMonth() === nd.getMonth() && d.getFullYear() === nd.getFullYear(); };
+            const week = students.filter(u => age(u) <= 7 * DAY).length;
+            const month = students.filter(thisMonth).length;
+            const FILTERS = [['all', 'Barchasi', students.length], ['week', 'Oxirgi 7 kun', week], ['month', 'Shu oy', month]];
+            const list = fStudents.filter(u => stuFilter === 'all' || (stuFilter === 'week' ? age(u) <= 7 * DAY : thisMonth(u)));
+            const exportCsv = () => {
+                const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const rows = [['ID', 'Ism', 'Login', "Qo'shilgan"], ...list.map(u => [`STU-${String(u.id).padStart(4, '0')}`, u.name, u.username, u.created_at || ''])];
+                const blob = new Blob(['\ufeff' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob); a.download = 'oquvchilar.csv'; a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            };
+            return (<>
+                <PageHead title="O'quvchilar" sub={`Jami ${students.length} ta o'quvchi · ro'yxat va profillar nazorati`} action={<div className="head-actions">
+                    <button className="btn ghost" onClick={exportCsv} disabled={!list.length}><Download size={16} /> Eksport (CSV)</button>
+                    <button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button></div>} />
+                <div className="mini-stats">
+                    <div className="card"><span className="ms-ico"><GraduationCap size={20} /></span><div><b>{students.length}</b><span>Jami o'quvchilar</span></div></div>
+                    <div className="card"><span className="ms-ico g"><CheckCircle2 size={20} /></span><div><b>{month}</b><span>Shu oy qo'shilgan</span></div></div>
+                    <div className="card"><span className="ms-ico v"><Clock size={20} /></span><div><b>{week}</b><span>Oxirgi 7 kunda</span></div></div>
+                </div>
+                <div className="card">
+                    <div className="filter-bar">
+                        <div className="seg">{FILTERS.map(([id, l, n]) => <button key={id} className={stuFilter === id ? 'on' : ''} onClick={() => setStuFilter(id)}>{l} <em>{n}</em></button>)}</div>
+                        <div className="search mini"><Search size={15} /><input placeholder="Ism yoki login..." value={query} onChange={e => setQuery(e.target.value)} /></div>
+                    </div>
+                    <div className="table-wrap"><table>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <tbody>{list.length ? list.map(u => (
+                            <tr key={u.id}>
+                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: STU-{String(u.id).padStart(4, '0')}</small></div></div></td>
+                                <td className="muted">@{u.username}</td>
+                                <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
+                                <td className="right">
+                                    <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, 'student', u.name)}><Key size={15} /></button>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button>
+                                </td>
+                            </tr>
+                        )) : <tr><td colSpan="4"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
+                    </table></div>
+                </div></>);
+        }
         if (page === 'teachers') return (<>
             <PageHead title="O'qituvchilar" sub={`Jami: ${teachers.length} ta`} action={<button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><Plus size={17} /> O'qituvchi qo'shish</button>} />
             <div className="card"><UserTable list={fTeachers} role="teacher" /></div></>);
