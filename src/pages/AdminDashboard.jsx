@@ -132,6 +132,9 @@ function AdminDashboard() {
     const [busy, setBusy] = useState(false);
     const [range, setRange] = useState(6);
     const [stuFilter, setStuFilter] = useState('all');
+    const [tFilter, setTFilter] = useState('all');
+    const [cFilter, setCFilter] = useState('all');
+    const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
     const [apiMs, setApiMs] = useState(null);
     const [lastSync, setLastSync] = useState(null);
@@ -575,20 +578,116 @@ function AdminDashboard() {
                     </table></div>
                 </div></>);
         }
-        if (page === 'teachers') return (<>
-            <PageHead title="O'qituvchilar" sub={`Jami: ${teachers.length} ta`} action={<button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><Plus size={17} /> O'qituvchi qo'shish</button>} />
-            <div className="card"><UserTable list={fTeachers} role="teacher" /></div></>);
-        if (page === 'courses') return (<>
-            <PageHead title="Kurslar" sub={`Jami: ${courses.length} ta`} action={<button className="btn primary" onClick={() => setModal('course')}><Plus size={17} /> Kurs qo'shish</button>} />
-            <div className="card"><div className="table-wrap"><table>
-                <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th></tr></thead>
-                <tbody>{fCourses.length ? fCourses.map(c => (
-                    <tr key={c.id}><td><b>{c.name}</b></td><td>{money(c.price)} so'm</td><td className="muted">{(() => { const n = groups.filter(g => g.course_id === c.id).length; return n ? <button className="linkish" onClick={() => go('groups', c.name)}>{n} ta →</button> : '0 ta'; })()}</td></tr>
-                )) : <tr><td colSpan="3"><Empty text={q ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
-            </table></div></div></>);
-        if (page === 'groups') return (<>
-            <PageHead title="Guruhlar" sub={`Jami: ${groups.length} ta`} action={<button className="btn primary" onClick={() => setModal('group')}><Plus size={17} /> Guruh ochish</button>} />
-            <div className="card"><GroupTable list={fGroups} /></div></>);
+        const DAY = 86400000;
+        const download = (name, rows) => {
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const blob = new Blob(['﻿' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+            const el = document.createElement('a');
+            el.href = URL.createObjectURL(blob); el.download = name; el.click();
+            setTimeout(() => URL.revokeObjectURL(el.href), 1000);
+        };
+        const miniStats = (items) => (
+            <div className="mini-stats">{items.map(([Ic, cls, val, label], i) => (
+                <div className="card" key={i}><span className={`ms-ico ${cls}`}><Ic size={20} /></span><div><b>{val}</b><span>{label}</span></div></div>
+            ))}</div>
+        );
+        const filterBar = (filters, cur, setCur, ph) => (
+            <div className="filter-bar">
+                <div className="seg">{filters.map(([id, l, n]) => <button key={id} className={cur === id ? 'on' : ''} onClick={() => setCur(id)}>{l} <em>{n}</em></button>)}</div>
+                <div className="search mini"><Search size={15} /><input placeholder={ph} value={query} onChange={e => setQuery(e.target.value)} /></div>
+            </div>
+        );
+        const headBtns = (onExport, disabled, addLabel, onAdd) => (
+            <div className="head-actions">
+                <button className="btn ghost" onClick={onExport} disabled={disabled}><Download size={16} /> Eksport (CSV)</button>
+                <button className="btn primary" onClick={onAdd}><Plus size={17} /> {addLabel}</button>
+            </div>
+        );
+        const code = (pre, id) => `${pre}-${String(id).padStart(4, '0')}`;
+
+        if (page === 'teachers') {
+            const withCount = teachers.map(t => ({ ...t, n: groups.filter(g => g.teacher_id === t.id).length }));
+            const busyN = withCount.filter(t => t.n > 0).length;
+            const list = withCount.filter(t => match(t.name, t.username) && (tFilter === 'all' || (tFilter === 'busy' ? t.n > 0 : t.n === 0)));
+            return (<>
+                <PageHead title="O'qituvchilar" sub={`Jami ${teachers.length} ta o'qituvchi · guruh yuklamasi va faoliyat nazorati`}
+                    action={headBtns(() => download('oqituvchilar.csv', [['ID', 'Ism', 'Login', 'Guruhlar', "Qo'shilgan"], ...list.map(t => [code('TCH', t.id), t.name, t.username, t.n, t.created_at || ''])]), !list.length, "O'qituvchi qo'shish", () => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); })} />
+                {miniStats([[Users, '', teachers.length, "Jami o'qituvchilar"], [CheckCircle2, 'g', busyN, 'Guruhi bor ustozlar'], [Layers, 'v', groups.length, 'Jami guruhlar']])}
+                <div className="card">
+                    {filterBar([['all', 'Barchasi', teachers.length], ['busy', 'Guruhi bor', busyN], ['free', "Bo'sh", teachers.length - busyN]], tFilter, setTFilter, 'Ism yoki login...')}
+                    <div className="table-wrap"><table>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <tbody>{list.length ? list.map(u => (
+                            <tr key={u.id}>
+                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: {code('TCH', u.id)}</small></div></div></td>
+                                <td className="muted">@{u.username}</td>
+                                <td>{u.n ? <button className="linkish" onClick={() => go('groups', u.name)}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
+                                <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
+                                <td className="right">
+                                    <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, 'teacher', u.name)}><Key size={15} /></button>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button>
+                                </td>
+                            </tr>
+                        )) : <tr><td colSpan="5"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
+                    </table></div>
+                </div></>);
+        }
+
+        if (page === 'courses') {
+            const rows = courses.map(c => {
+                const gs = groups.filter(g => g.course_id === c.id);
+                return { ...c, n: gs.length, tNames: [...new Set(gs.map(g => g.teacher?.name).filter(Boolean))] };
+            });
+            const withG = rows.filter(c => c.n > 0).length;
+            const list = rows.filter(c => match(c.name) && (cFilter === 'all' || (cFilter === 'with' ? c.n > 0 : c.n === 0)));
+            return (<>
+                <PageHead title="Kurslar" sub={`Jami ${courses.length} ta kurs · oylik narxlar va guruhlar taqsimoti`}
+                    action={headBtns(() => download('kurslar.csv', [['ID', 'Kurs', "Narxi (so'm)", 'Guruhlar', "O'qituvchilar"], ...list.map(c => [code('CRS', c.id), c.name, c.price, c.n, c.tNames.join('; ')])]), !list.length, "Kurs qo'shish", () => setModal('course'))} />
+                {miniStats([[BookOpen, '', courses.length, 'Jami kurslar'], [CheckCircle2, 'g', withG, 'Guruhi bor kurslar'], [Wallet, 'y', `${money(stats.avgPrice)} so'm`, "O'rtacha oylik narx"]])}
+                <div className="card">
+                    {filterBar([['all', 'Barchasi', courses.length], ['with', 'Guruhli', withG], ['none', 'Guruhsiz', courses.length - withG]], cFilter, setCFilter, 'Kurs nomi...')}
+                    <div className="table-wrap"><table>
+                        <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th><th>O'qituvchilar</th><th>Qo'shilgan</th></tr></thead>
+                        <tbody>{list.length ? list.map(c => (
+                            <tr key={c.id}>
+                                <td><div className="person"><span className="avatar sq"><BookOpen size={16} /></span><div className="pn"><b>{c.name}</b><small>ID: {code('CRS', c.id)}</small></div></div></td>
+                                <td><b>{money(c.price)} so'm</b></td>
+                                <td>{c.n ? <button className="linkish" onClick={() => go('groups', c.name)}>{c.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
+                                <td className="muted">{c.tNames.length ? c.tNames.join(', ') : 'Tayinlanmagan'}</td>
+                                <td className="muted">{c.created_at ? timeAgo(c.created_at) : '-'}</td>
+                            </tr>
+                        )) : <tr><td colSpan="5"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
+                    </table></div>
+                </div></>);
+        }
+
+        if (page === 'groups') {
+            const dow = new Date().getDay();
+            const isToday = (g) => parseDays(g.days).includes(dow);
+            const todayN = groups.filter(isToday).length;
+            const toqN = groups.filter(g => String(g.days).toLowerCase().includes('toq')).length;
+            const juftN = groups.filter(g => String(g.days).toLowerCase().includes('juft')).length;
+            const list = groups.filter(g => match(g.name, g.course?.name, g.teacher?.name, g.days) && (gFilter === 'all' || (gFilter === 'today' ? isToday(g) : String(g.days).toLowerCase().includes(gFilter))));
+            return (<>
+                <PageHead title="Guruhlar" sub={`Jami ${groups.length} ta guruh · dars jadvali va o'qituvchilar nazorati`}
+                    action={headBtns(() => download('guruhlar.csv', [['ID', 'Guruh', 'Kurs', "O'qituvchi", 'Kunlar', 'Vaqt'], ...list.map(g => [code('GRP', g.id), g.name, g.course?.name, g.teacher?.name, g.days, String(g.start_time).slice(0, 5)])]), !list.length, 'Guruh ochish', () => setModal('group'))} />
+                {miniStats([[Layers, '', groups.length, 'Jami guruhlar'], [CalendarDays, 'g', todayN, 'Bugun darsi bor'], [BookOpen, 'y', new Set(groups.map(g => g.course_id)).size, 'Qamrab olingan kurslar']])}
+                <div className="card">
+                    {filterBar([['all', 'Barchasi', groups.length], ['today', 'Bugun', todayN], ['toq', 'Toq', toqN], ['juft', 'Juft', juftN]], gFilter, setGFilter, "Guruh, kurs yoki ustoz...")}
+                    <div className="table-wrap"><table>
+                        <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>Qo'shilgan</th></tr></thead>
+                        <tbody>{list.length ? list.map(g => (
+                            <tr key={g.id}>
+                                <td><div className="person"><span className="avatar sq">{String(g.name).slice(0, 2).toUpperCase()}</span><div className="pn"><b>{g.name}</b><small>ID: {code('GRP', g.id)}</small></div></div></td>
+                                <td>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
+                                <td>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
+                                <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
+                                <td className="muted">{g.created_at ? timeAgo(g.created_at) : '-'}</td>
+                            </tr>
+                        )) : <tr><td colSpan="5"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
+                    </table></div>
+                </div></>);
+        }
         return (<>
             <PageHead title="Sozlamalar" sub="Hisobingiz xavfsizligi" />
             <div className="card narrow">
