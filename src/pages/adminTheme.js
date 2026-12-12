@@ -109,6 +109,35 @@ body:has(.shell.neo) #root{border-inline:none}
 .neo .loading{color:#8f9bb5}.neo .spinner{border-color:rgba(255,255,255,.12);border-top-color:var(--accent)}
 .neo .toast.ok{background:#0e5f56;border:1px solid var(--accent)}.neo .toast.err{background:#7f1d1d;border:1px solid #f87171}
 
+.neo .clickable{cursor:pointer}
+.neo .stat.clickable:hover{border-color:rgba(45,212,196,.55);box-shadow:0 0 26px rgba(45,212,196,.14);transform:translateY(-2px)}
+.neo .stat.clickable{transition:.18s}
+.neo .stat.clickable:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.neo .activity li.clickable:hover,.neo .rank li.clickable:hover{border-color:rgba(45,212,196,.45);background:rgba(45,212,196,.06)}
+.neo .rank li.clickable:hover{background:rgba(255,255,255,.04)}
+.neo .donut-legend li.clickable{padding:4px 6px;margin:-4px -6px;border-radius:8px}
+.neo .donut-legend li.clickable:hover{background:rgba(255,255,255,.06)}
+.neo .profile.clickable:hover b{color:var(--accent)}
+.neo button.sys-pill{cursor:pointer}.neo button.sys-pill:hover{border-color:rgba(45,212,196,.5)}
+.neo .nav-count{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:10.5px;background:rgba(255,255,255,.08);padding:2px 8px;border-radius:10px;color:#9fb0cc}
+.neo .sidebar nav button.active .nav-count{background:rgba(45,212,196,.2);color:var(--accent)}
+.neo .linkish{background:none;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.neo .linkish:hover{color:var(--accent);text-decoration:underline}
+.neo .search{position:relative}
+.neo .search-clear{background:none;border:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:4px}
+.neo .search-clear:hover{color:#fff}
+.neo .search-pop{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:40;background:#0b1220;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.65);max-height:60vh;overflow:auto}
+.neo .sp-title{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
+.neo .sp-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:none;color:#e6edf8;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left;font-family:inherit;font-size:13.5px}
+.neo .sp-item:hover{background:rgba(45,212,196,.1)}
+.neo .sp-item span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.neo .sp-empty{padding:16px;text-align:center;color:var(--muted);font-size:13px}
+.neo .need{background:rgba(245,183,59,.08);border:1px solid rgba(245,183,59,.35);border-radius:12px;padding:14px;color:#f5d58a;font-size:13px;display:grid;gap:10px}
+.neo .need-row{display:flex;gap:10px;flex-wrap:wrap}
+.neo .btn.ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;padding:8px 14px;font-size:13px}
+.neo .btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.neo .btn.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+
 @media(max-width:820px){
   .shell.neo{margin:0;border-radius:0;height:100vh;height:100dvh;border:none}
   .neo .sidebar{position:fixed;height:100%}
