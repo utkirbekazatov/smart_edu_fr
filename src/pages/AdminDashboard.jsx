@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
@@ -125,6 +125,37 @@ function AdminDashboard() {
     const [newCourse, setNewCourse] = useState({ name: '', price: '', description: '' });
     const [newGroup, setNewGroup] = useState({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' });
     const [pw, setPw] = useState({ old_password: '', new_password: '' });
+
+    // JS orqali 100% harakatlanuvchi blur sharlari uchun ref'lar
+    const orb1Ref = useRef(null);
+    const orb2Ref = useRef(null);
+    const orb3Ref = useRef(null);
+
+    useEffect(() => {
+        let frameId;
+        const start = performance.now();
+        const animate = (now) => {
+            const t = (now - start) / 1000;
+            if (orb1Ref.current) {
+                const x = Math.sin(t * 0.45) * 180 + 90;
+                const y = Math.cos(t * 0.35) * 120 + 60;
+                orb1Ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            }
+            if (orb2Ref.current) {
+                const x = Math.cos(t * 0.4) * -190 - 80;
+                const y = Math.sin(t * 0.3) * -130 - 50;
+                orb2Ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            }
+            if (orb3Ref.current) {
+                const x = Math.sin(t * 0.5 + 1.5) * 160;
+                const y = Math.cos(t * 0.45 + 1.5) * 140;
+                orb3Ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            }
+            frameId = requestAnimationFrame(animate);
+        };
+        frameId = requestAnimationFrame(animate);
+        return () => cancelAnimationFrame(frameId);
+    }, []);
 
     const token = localStorage.getItem('token');
     const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
@@ -451,74 +482,59 @@ function AdminDashboard() {
 
     return (
         <div className="shell neo" style={{ background: '#090e1a', position: 'relative', overflow: 'hidden' }}>
+            <style>{THEME_CSS}</style>
+            <style>{CSS}</style>
             <style>{`
-                ${CSS}
-                ${THEME_CSS}
                 .shell.neo { background: #090e1a !important; }
                 .shell.neo .main { background: transparent !important; position: relative; z-index: 2; }
                 .shell.neo .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
                 .shell.neo .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
                 .shell.neo .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
                 .shell.neo .tag, .shell.neo .stat-code { display: none !important; }
-
-                @keyframes smartBlur1 {
-                    0%   { transform: translate(0px, 0px) scale(1); }
-                    50%  { transform: translate(260px, 140px) scale(1.25); }
-                    100% { transform: translate(120px, 280px) scale(0.95); }
-                }
-                @keyframes smartBlur2 {
-                    0%   { transform: translate(0px, 0px) scale(1); }
-                    50%  { transform: translate(-240px, -140px) scale(1.2); }
-                    100% { transform: translate(-320px, 90px) scale(0.95); }
-                }
-                @keyframes smartBlur3 {
-                    0%   { transform: translate(0px, 0px) scale(0.9); }
-                    100% { transform: translate(-220px, 180px) scale(1.25); }
-                }
-                .smart-orb-1 { animation: smartBlur1 8s ease-in-out infinite alternate !important; }
-                .smart-orb-2 { animation: smartBlur2 10s ease-in-out infinite alternate !important; }
-                .smart-orb-3 { animation: smartBlur3 7s ease-in-out infinite alternate !important; }
             `}</style>
 
-            {/* Harakatlanuvchi Moving Blur qatlami */}
+            {/* JS bilan harakatlanuvchi Moving Blur sharlari */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 1, overflow: 'hidden', pointerEvents: 'none' }}>
                 <div
-                    className="smart-orb-1"
+                    ref={orb1Ref}
                     style={{
                         position: 'absolute',
-                        top: '-5%',
+                        top: '0%',
                         left: '0%',
-                        width: '460px',
-                        height: '460px',
+                        width: '450px',
+                        height: '450px',
                         borderRadius: '50%',
                         background: 'radial-gradient(circle, rgba(56,189,248,0.65) 0%, rgba(56,189,248,0) 70%)',
                         filter: 'blur(65px)',
+                        willChange: 'transform',
                     }}
                 />
                 <div
-                    className="smart-orb-2"
+                    ref={orb2Ref}
                     style={{
                         position: 'absolute',
-                        bottom: '-10%',
+                        bottom: '0%',
                         right: '0%',
                         width: '500px',
                         height: '500px',
                         borderRadius: '50%',
                         background: 'radial-gradient(circle, rgba(129,140,248,0.6) 0%, rgba(129,140,248,0) 70%)',
                         filter: 'blur(75px)',
+                        willChange: 'transform',
                     }}
                 />
                 <div
-                    className="smart-orb-3"
+                    ref={orb3Ref}
                     style={{
                         position: 'absolute',
-                        top: '25%',
+                        top: '30%',
                         left: '35%',
-                        width: '400px',
-                        height: '400px',
+                        width: '380px',
+                        height: '380px',
                         borderRadius: '50%',
                         background: 'radial-gradient(circle, rgba(45,212,191,0.5) 0%, rgba(45,212,191,0) 70%)',
                         filter: 'blur(70px)',
+                        willChange: 'transform',
                     }}
                 />
             </div>
