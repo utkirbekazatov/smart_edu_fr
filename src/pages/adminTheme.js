@@ -1,6 +1,6 @@
 // Admin panel uchun yumshoq "Soft Dark Glass" mavzu. Faqat `.shell.neo` ichida ishlaydi.
 export const THEME_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
 
 body:has(.shell.neo){background-color:#070b14 !important;background-image:none !important}
 body:has(.shell.neo) #root{border-inline:none}
@@ -307,4 +307,51 @@ body:has(.shell.neo.day){background-color:#dfe5f0 !important}
 .neo .seg.wide{display:grid;grid-template-columns:1fr 1fr}.neo .seg.wide button{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px}
 .shell.neo.day .kv div{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}.shell.neo.day .kv dd{color:#0f172a}
 .shell.neo.day .meter i{background:rgba(15,23,42,.1)}
+.neo .tag,.neo .stat-code{margin-left:auto}
+.neo .stat{position:relative}.neo .stat-code{position:absolute;top:14px;right:16px}
+.neo .mini-stats .card{position:relative}.neo .mini-stats .tag{position:absolute;top:12px;right:14px}
+.neo .card-head .tag{align-self:flex-start}
+
+/* ===== KIBER mavzu ===== */
+.shell.neo.cyber{
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  background-color:#070d12 !important;
+  background-image:linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px) !important;
+  background-size:32px 32px;border-color:rgba(34,211,238,.22);box-shadow:0 0 0 1px rgba(34,211,238,.06),0 24px 64px rgba(0,0,0,.6)
+}
+.neo.cyber .tag,.neo.cyber .stat-code,.shell.neo.cyber .tag,.shell.neo.cyber .stat-code{
+  display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#22d3ee;text-transform:uppercase
+}
+.shell.neo.cyber th,.shell.neo.cyber .sys-pill,.shell.neo.cyber .theme-btn,.shell.neo.cyber .mono-sub,.shell.neo.cyber .count-chip,
+.shell.neo.cyber .seg button,.shell.neo.cyber .tabs button,.shell.neo.cyber .brand span,.shell.neo.cyber .pn small,.shell.neo.cyber .strength,
+.shell.neo.cyber .st,.shell.neo.cyber .nav-count,.shell.neo.cyber .stat-label,.shell.neo.cyber .sched time,.shell.neo.cyber .muted,.shell.neo.cyber .kv dt{font-family:var(--mono)}
+.shell.neo.cyber th{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px}
+.shell.neo.cyber .card{border-color:rgba(34,211,238,.15) !important}
+.shell.neo.cyber .sidebar nav button.active{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.5);box-shadow:0 0 16px rgba(34,211,238,.2)}
+.shell.neo.cyber .sidebar nav button.active svg,.shell.neo.cyber .link,.shell.neo.cyber .mon svg{color:#22d3ee}
+.shell.neo.cyber .btn.primary{background:#22d3ee;color:#04141a;box-shadow:0 0 20px rgba(34,211,238,.35)}
+.shell.neo.cyber .tabs button.on,.shell.neo.cyber .seg button.on{background:rgba(34,211,238,.16);color:#67e8f9}
+.shell.neo.cyber .sys-pill{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+
+/* ===== TUNGI (Dark) mavzu: sokin, tekis, neonsiz ===== */
+body:has(.shell.neo.dark){background-color:#07080a !important}
+.shell.neo.dark{background:#0e1014 !important;border-color:#23262e;box-shadow:0 20px 50px rgba(0,0,0,.5);--accent:#60a5fa}
+.shell.neo.dark .sidebar,.shell.neo.dark .topbar{background:#13161b !important;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#23262e}
+.shell.neo.dark .card{background:#171a20 !important;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#23262e !important;box-shadow:none}
+.shell.neo.dark .modal{background:#171a20;backdrop-filter:none}
+.shell.neo.dark .search,.shell.neo.dark .date-pill,.shell.neo.dark .sys-pill,.shell.neo.dark .theme-btn,.shell.neo.dark .profile,
+.shell.neo.dark .acct,.shell.neo.dark .tabs,.shell.neo.dark .seg,.shell.neo.dark .icon-btn,.shell.neo.dark .chip,.shell.neo.dark .kv div,
+.shell.neo.dark .sched li,.shell.neo.dark .mon div,.shell.neo.dark .activity li,.shell.neo.dark .quick button{background:#1c2027;border-color:#2a2e38}
+.shell.neo.dark .sidebar nav button.active{background:#222833;border-color:#2f3541;box-shadow:none;color:#f1f5f9}
+.shell.neo.dark .sidebar nav button.active svg,.shell.neo.dark .link,.shell.neo.dark .mon svg,.shell.neo.dark .date-pill svg{color:#60a5fa}
+.shell.neo.dark .btn.primary{background:#3b82f6;box-shadow:none}
+.shell.neo.dark .tabs button.on,.shell.neo.dark .seg button.on{background:#2a3446;color:#bfdbfe}
+.shell.neo.dark .form input,.shell.neo.dark .form select{background:#12151a;border-color:#2a2e38}
+.shell.neo.dark .search-pop,.shell.neo.dark .acct-menu{background:#171a20}
+.shell.neo.dark .stat.clickable:hover,.shell.neo.dark .quick button:hover{box-shadow:none;border-color:#3b4252}
+.shell.neo.dark .brand-logo{background:#222833;border-color:#2f3541;color:#93c5fd}
+.shell.neo.dark .rank em,.shell.neo.dark .count-chip{background:#222833;border-color:#2f3541;color:#93c5fd}
+.neo .seg.three{display:grid;grid-template-columns:repeat(3,1fr)}
+.neo .stat-code{top:9px !important}.neo .stat .stat-top{padding-top:10px}
+.neo .stat-value{font-size:24px;word-break:keep-all}
 `;
