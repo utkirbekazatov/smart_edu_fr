@@ -23,6 +23,15 @@ const THEMES = [
     { id: 'light', label: 'Kunduzgi', icon: Sun },
     { id: 'cyber', label: 'Kiber', icon: Zap },
 ];
+const ORBS = [
+    { x: 0.15, y: 0.2, ax: 0.35, ay: 0.3, sx: 0.55, sy: 0.42, ph: 0, size: 560, c: '34,211,238', a: 0.55 },
+    { x: 0.85, y: 0.8, ax: 0.38, ay: 0.3, sx: 0.48, sy: 0.6, ph: 2, size: 620, c: '59,91,255', a: 0.6 },
+    { x: 0.5, y: 0.5, ax: 0.4, ay: 0.38, sx: 0.7, sy: 0.52, ph: 4, size: 480, c: '255,59,107', a: 0.38 },
+    { x: 0.8, y: 0.15, ax: 0.3, ay: 0.25, sx: 0.62, sy: 0.74, ph: 1, size: 420, c: '45,255,196', a: 0.4 },
+    { x: 0.2, y: 0.85, ax: 0.3, ay: 0.25, sx: 0.5, sy: 0.66, ph: 3, size: 440, c: '125,92,255', a: 0.45 },
+];
+const CYBER_PAL = ['#22e5ff', '#4f7dff', '#2effc4', '#ff4d6d', '#ff8a5c', '#a78bfa'];
+const SOFT_PAL = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const PALETTE = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const FULL_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
 const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
@@ -161,37 +170,34 @@ function AdminDashboard() {
     const [newGroup, setNewGroup] = useState({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' });
     const [pw, setPw] = useState({ old_password: '', new_password: '' });
 
-    // JS orqali 100% harakatlanuvchi blur sharlari uchun ref'lar
-    const orb1Ref = useRef(null);
-    const orb2Ref = useRef(null);
-    const orb3Ref = useRef(null);
-
+    // Kiber mavzu: katta, tez harakatlanuvchi neon sharlar (konteyner o'lchamiga qarab)
+    const orbsBox = useRef(null);
+    const orbRefs = useRef([]);
     useEffect(() => {
+        if (theme !== 'cyber') return undefined;
         let frameId;
         const start = performance.now();
         const animate = (now) => {
             const t = (now - start) / 1000;
-            if (orb1Ref.current) {
-                const x = Math.sin(t * 0.45) * 180 + 90;
-                const y = Math.cos(t * 0.35) * 120 + 60;
-                orb1Ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-            }
-            if (orb2Ref.current) {
-                const x = Math.cos(t * 0.4) * -190 - 80;
-                const y = Math.sin(t * 0.3) * -130 - 50;
-                orb2Ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-            }
-            if (orb3Ref.current) {
-                const x = Math.sin(t * 0.5 + 1.5) * 160;
-                const y = Math.cos(t * 0.45 + 1.5) * 140;
-                orb3Ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            const box = orbsBox.current;
+            if (box) {
+                const W = box.clientWidth, H = box.clientHeight;
+                ORBS.forEach((o, i) => {
+                    const el = orbRefs.current[i];
+                    if (!el) return;
+                    const x = W * (o.x + Math.sin(t * o.sx + o.ph) * o.ax);
+                    const y = H * (o.y + Math.cos(t * o.sy + o.ph) * o.ay);
+                    const sc = 1 + Math.sin(t * o.sx * 1.7 + o.ph) * 0.18;
+                    el.style.transform = `translate3d(${x - o.size / 2}px, ${y - o.size / 2}px, 0) scale(${sc})`;
+                });
             }
             frameId = requestAnimationFrame(animate);
         };
         frameId = requestAnimationFrame(animate);
         return () => cancelAnimationFrame(frameId);
-    }, []);
+    }, [theme]);
 
+    PALETTE.splice(0, PALETTE.length, ...(theme === 'cyber' ? CYBER_PAL : SOFT_PAL));
     const token = localStorage.getItem('token');
     const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
@@ -731,49 +737,14 @@ function AdminDashboard() {
             `}</style>
 
             {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
-            {theme === 'cyber' && <div style={{ position: 'absolute', inset: 0, zIndex: 1, overflow: 'hidden', pointerEvents: 'none' }}>
-                <div
-                    ref={orb1Ref}
-                    style={{
-                        position: 'absolute',
-                        top: '0%',
-                        left: '0%',
-                        width: '450px',
-                        height: '450px',
-                        borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(56,189,248,0.65) 0%, rgba(56,189,248,0) 70%)',
-                        filter: 'blur(65px)',
-                        willChange: 'transform',
-                    }}
-                />
-                <div
-                    ref={orb2Ref}
-                    style={{
-                        position: 'absolute',
-                        bottom: '0%',
-                        right: '0%',
-                        width: '500px',
-                        height: '500px',
-                        borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(129,140,248,0.6) 0%, rgba(129,140,248,0) 70%)',
-                        filter: 'blur(75px)',
-                        willChange: 'transform',
-                    }}
-                />
-                <div
-                    ref={orb3Ref}
-                    style={{
-                        position: 'absolute',
-                        top: '30%',
-                        left: '35%',
-                        width: '380px',
-                        height: '380px',
-                        borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(45,212,191,0.5) 0%, rgba(45,212,191,0) 70%)',
-                        filter: 'blur(70px)',
-                        willChange: 'transform',
-                    }}
-                />
+            {theme === 'cyber' && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
+                {ORBS.map((o, i) => (
+                    <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
+                        style={{ width: o.size, height: o.size, background: `radial-gradient(circle, rgba(${o.c},${o.a}) 0%, rgba(${o.c},0) 68%)` }} />
+                ))}
+                <svg className="cy-ring r1" viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" /><circle cx="200" cy="200" r="190" className="arc" /></svg>
+                <svg className="cy-ring r2" viewBox="0 0 400 400"><circle cx="200" cy="200" r="150" /><circle cx="200" cy="200" r="150" className="arc2" /></svg>
+                <svg className="cy-ring r3" viewBox="0 0 400 400"><circle cx="200" cy="200" r="110" /><circle cx="200" cy="200" r="70" className="thin" /></svg>
             </div>}
 
             {acctOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 2 }} onClick={() => setAcctOpen(false)} />}
