@@ -467,4 +467,20 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .neo .am-sep{height:1px;background:rgba(255,255,255,.08);margin:6px 2px}
 .neo kbd{font-family:var(--mono,monospace);font-size:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-bottom-width:2px;border-radius:6px;padding:2px 8px;color:#f8fafc}
 .shell.neo.day .am-head b,.shell.neo.day kbd{color:#0f172a}.shell.neo.day .am-themes button{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1)}
+
+/* Tizim sozlamalari */
+.neo .grid-2.one{grid-template-columns:1fr}
+.neo .opts{display:grid;gap:10px}
+.neo .opt{display:flex;justify-content:space-between;align-items:center;gap:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+.neo .opt:hover{border-color:rgba(56,189,248,.3)}
+.neo .opt div{display:grid}.neo .opt b{color:#f1f5f9;font-size:13.5px}.neo .opt span{font-size:12px;color:#94a3b8}
+.neo .sw{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;transition:.2s;border:none}
+.neo .sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.neo .sw:checked{background:#22d3ee}.neo .sw:checked::after{transform:translateX(18px)}
+.neo .opt-sel{display:grid;gap:6px;margin-top:14px;font-size:13px;color:#cbd5e1;text-align:left}
+.neo .opt-sel select{background:rgba(15,23,42,.65);border:1px solid rgba(255,255,255,.12);color:#f8fafc;border-radius:10px;padding:10px 12px;font:inherit}
+.shell.neo.dark .opt{background:#1c2027;border-color:#2a2e38}
+.shell.neo.day .opt{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}.shell.neo.day .opt b{color:#0f172a}
+.shell.neo.day .sw{background:rgba(15,23,42,.18)}.shell.neo.day .opt-sel{color:#334155}.shell.neo.day .opt-sel select{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
+.neo.calm .page-anim,.neo.calm .page-anim *,.neo.calm .cy-sweep,.neo.calm .cy-hud *{animation:none !important}
 `;
