@@ -815,7 +815,8 @@ function AdminDashboard() {
                         <div className="banner"><AlertCircle size={18} /> Ma'lumotlarni yuklab bo'lmadi: {loadError}
                             <button onClick={fetchData}>Qayta urinish</button></div>
                     )}
-                    {loading ? <div className="loading"><div className="spinner" />Yuklanmoqda... (server uyg'onishi 1 daqiqagacha olishi mumkin)</div> : renderPage()}
+                    {loading ? <div className="loading"><div className="spinner" />Yuklanmoqda... (server uyg'onishi 1 daqiqagacha olishi mumkin)</div> : <div key={page} className="page-anim">{renderPage()}</div>}
+                    {!loading && theme === 'cyber' && <div key={`sw-${page}`} className="cy-sweep" aria-hidden="true" />}
                 </main>
             </div>
 
