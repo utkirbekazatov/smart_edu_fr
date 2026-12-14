@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Maximize, Keyboard, Copy
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Maximize, Keyboard, Copy, SlidersHorizontal
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -18,6 +18,7 @@ const MENU = [
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 
+const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0 };
 const THEMES = [
     { id: 'dark', label: 'Tungi', icon: Moon },
     { id: 'light', label: 'Kunduzgi', icon: Sun },
@@ -64,7 +65,6 @@ function timeAgo(iso) {
 
 // Kiber mavzu uchun orqa fon: o'zimiz chizgan sci-fi HUD (globus, halqalar, o'lchagichlar). Hammasi SVG, animatsiyali.
 const HUD_BARS = Array.from({ length: 30 }, (_, i) => ({ h: 8 + Math.abs(Math.sin(i * 1.7) * 26) + (i % 5) * 3, d: (i * 0.13) % 2 }));
-const HUD_DOTS = Array.from({ length: 6 }, (_, r) => Array.from({ length: 14 }, (_, c) => [c * 11 + (r % 2) * 5.5, r * 10]));
 const hexPts = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => `${(cx + r * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(cy + r * Math.sin(Math.PI / 3 * i)).toFixed(1)}`).join(' ');
 const arcPath = (cx, cy, r, a0, a1) => {
     const p = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
@@ -292,7 +292,21 @@ function AdminDashboard() {
     const [searchOpen, setSearchOpen] = useState(false);
     const [toast, setToast] = useState(null);
     const [busy, setBusy] = useState(false);
-    const [range, setRange] = useState(6);
+    const [prefs, setPrefs] = useState(() => {
+        try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('admin_prefs') || '{}') }; } catch { return { ...DEFAULT_PREFS }; }
+    });
+    const setPref = (k, v) => setPrefs(p => {
+        const n = { ...p, [k]: v };
+        try { localStorage.setItem('admin_prefs', JSON.stringify(n)); } catch { /* ignore */ }
+        return n;
+    });
+    const resetPrefs = () => {
+        setPrefs({ ...DEFAULT_PREFS }); setRange(DEFAULT_PREFS.range);
+        try { localStorage.removeItem('admin_prefs'); } catch { /* ignore */ }
+    };
+    const [range, setRange] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('admin_prefs') || '{}').range || DEFAULT_PREFS.range; } catch { return DEFAULT_PREFS.range; }
+    });
     const [stuFilter, setStuFilter] = useState('all');
     const [pwConfirm, setPwConfirm] = useState('');
     const [showPw, setShowPw] = useState(false);
@@ -362,7 +376,7 @@ function AdminDashboard() {
         };
         frameId = requestAnimationFrame(animate);
         return () => cancelAnimationFrame(frameId);
-    }, [theme]);
+    }, [theme, prefs.motion]);
 
     PALETTE.splice(0, PALETTE.length, ...(theme === 'cyber' ? CYBER_PAL : SOFT_PAL));
     const token = localStorage.getItem('token');
@@ -399,6 +413,11 @@ function AdminDashboard() {
     }, [headers]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => {
+        if (!prefs.autoRefresh) return undefined;
+        const id = setInterval(fetchData, prefs.autoRefresh * 60000);
+        return () => clearInterval(id);
+    }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
         const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); } };
@@ -499,11 +518,11 @@ function AdminDashboard() {
             .filter(g => parseDays(g.days).includes(dow))
             .map(g => {
                 const st = toMin(g.start_time);
-                const status = nowMin >= st + 90 ? 'done' : nowMin >= st ? 'live' : st - nowMin <= 60 ? 'soon' : 'later';
+                const status = nowMin >= st + prefs.lessonMin ? 'done' : nowMin >= st ? 'live' : st - nowMin <= 60 ? 'soon' : 'later';
                 return { id: g.id, time: String(g.start_time).slice(0, 5), st, name: g.name, sub: [g.course?.name, g.teacher?.name].filter(Boolean).join(' · '), status };
             })
             .sort((a, b) => a.st - b.st);
-    }, [groups, nowTick]);
+    }, [groups, nowTick, prefs.lessonMin]);
     const STATUS_TXT = { done: 'TUGAGAN', live: 'JARAYONDA', soon: 'TEZ ORADA', later: 'REJADA' };
 
     const q = query.trim().toLowerCase();
@@ -528,7 +547,7 @@ function AdminDashboard() {
         { id: 'courses', label: 'Kurslar', icon: BookOpen, color: PALETTE[3], items: fCourses.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: `${money(x.price)} so'm` })) },
         { id: 'groups', label: 'Guruhlar', icon: Layers, color: PALETTE[2], items: fGroups.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.course?.name || '' })) },
     ].filter(g => g.items.length);
-    const globalSearch = page === 'dashboard' || page === 'settings';
+    const globalSearch = page === 'dashboard' || page === 'settings' || page === 'profile';
     const onSearchKey = (e) => {
         if (e.key === 'Enter' && globalSearch && hitGroups.length) go(hitGroups[0].id, query.trim());
         if (e.key === 'Escape') { setQuery(''); setSearchOpen(false); e.currentTarget.blur(); }
@@ -600,8 +619,8 @@ function AdminDashboard() {
 
             </div>
 
-            <div className="grid-2">
-                <div className="card">
+            {(prefs.showSchedule || prefs.showMonitor) && <div className={`grid-2 ${prefs.showSchedule && prefs.showMonitor ? '' : 'one'}`}>
+                {prefs.showSchedule && <div className="card">
                     <div className="card-head"><div><h3>Bugungi jadval</h3></div><span className="count-chip">{todayLessons.length} ta dars</span></div>
                     {todayLessons.length ? (
                         <ul className="sched">
@@ -614,9 +633,9 @@ function AdminDashboard() {
                             ))}
                         </ul>
                     ) : <Empty text="Bugun darslar yo'q" />}
-                </div>
+                </div>}
 
-                <div className="card">
+                {prefs.showMonitor && <div className="card">
                     <div className="card-head"><h3>Tizim holati</h3><button className="link" onClick={() => go('settings')}>Sozlamalar →</button></div>
                     <div className="mon">
                         <div><Server size={18} /><span>Server</span><b className={loadError ? 'bad' : 'good'}>{loadError ? 'Ulanmagan' : 'Ulangan'}</b></div>
@@ -624,10 +643,10 @@ function AdminDashboard() {
                         <div><Database size={18} /><span>Jami yozuvlar</span><b>{students.length + teachers.length + courses.length + groups.length}</b></div>
                         <div><RefreshCw size={18} /><span>Oxirgi yangilanish</span><b>{lastSync ? lastSync.toTimeString().slice(0, 5) : '—'}</b></div>
                     </div>
-                </div>
-            </div>
+                </div>}
+            </div>}
 
-            <div className="grid-1">
+            {prefs.showActivity && <div className="grid-1">
                 <div className="card">
                     <div className="card-head"><h3>So'nggi faollik</h3><span className="tag">LOG</span></div>
                     {stats.activity.length ? (
@@ -641,9 +660,9 @@ function AdminDashboard() {
                         </ul>
                     ) : <Empty text="Hozircha faollik yo'q" />}
                 </div>
-            </div>
+            </div>}
 
-            {groups.length > 0 && <div className="grid-3">
+            {prefs.showCharts && groups.length > 0 && <div className="grid-3">
                 <div className="card">
                     <div className="card-head"><h3>Kurslar bo'yicha guruhlar</h3></div>
                     {stats.byCourse.length ? (
@@ -832,6 +851,73 @@ function AdminDashboard() {
                     </table></div>
                 </div></>);
         }
+        if (page === 'settings') {
+            const Toggle = ({ k, title, hint }) => (
+                <label className="opt"><div><b>{title}</b>{hint && <span>{hint}</span>}</div>
+                    <input type="checkbox" className="sw" checked={!!prefs[k]} onChange={e => setPref(k, e.target.checked)} /></label>
+            );
+            const total = students.length + teachers.length + courses.length + groups.length;
+            return (<>
+                <PageHead title="Sozlamalar" sub="Dashboard va platforma sozlamalari" action={<button className="btn ghost" onClick={resetPrefs}><RefreshCw size={15} /> Asl holatga qaytarish</button>} />
+                <div className="set-grid">
+                    <div className="set-col">
+                        <div className="card">
+                            <div className="card-head"><div><h3><Layers size={17} /> Platforma</h3><small className="mono-sub">O'quv markazi ma'lumotlari</small></div><span className="tag">SYS-01</span></div>
+                            <div className="form">
+                                <label>Markaz nomi
+                                    <input value={prefs.center} maxLength={24} onChange={e => setPref('center', e.target.value || 'SmartEdu')} />
+                                </label>
+                                <label>Dars davomiyligi (daqiqa)
+                                    <select value={prefs.lessonMin} onChange={e => setPref('lessonMin', Number(e.target.value))}>
+                                        {[45, 60, 90, 120].map(m => <option key={m} value={m}>{m} daqiqa</option>)}
+                                    </select>
+                                </label>
+                                <p className="hint">Dars davomiyligi "Bugungi jadval"da dars qachon TUGAGAN deb belgilanishini aniqlaydi.</p>
+                            </div>
+                        </div>
+                        <div className="card">
+                            <div className="card-head"><div><h3><Activity size={17} /> Ma'lumotlar</h3><small className="mono-sub">Yangilanish va ulanish</small></div><span className="tag">SYS-02</span></div>
+                            <div className="form">
+                                <label>Avtomatik yangilash
+                                    <select value={prefs.autoRefresh} onChange={e => setPref('autoRefresh', Number(e.target.value))}>
+                                        <option value={0}>O'chirilgan</option><option value={1}>Har 1 daqiqada</option><option value={5}>Har 5 daqiqada</option><option value={15}>Har 15 daqiqada</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <dl className="kv">
+                                <div><dt>Server</dt><dd className={loadError ? 'bad' : 'good'}>{loadError ? 'Ulanmagan' : `Ulangan${apiMs !== null ? ` · ${apiMs} ms` : ''}`}</dd></div>
+                                <div><dt>Jami yozuvlar</dt><dd>{total}</dd></div>
+                                <div><dt>Oxirgi yangilanish</dt><dd>{lastSync ? lastSync.toTimeString().slice(0, 8) : '—'}</dd></div>
+                            </dl>
+                            <button className="btn ghost wide" onClick={() => { setLoading(true); fetchData(); }}><RefreshCw size={15} /> Hozir yangilash</button>
+                        </div>
+                    </div>
+                    <div className="set-col">
+                        <div className="card">
+                            <div className="card-head"><div><h3><SlidersHorizontal size={17} /> Dashboard bo'limlari</h3><small className="mono-sub">Nimalar ko'rinishini tanlang</small></div><span className="tag">SYS-03</span></div>
+                            <div className="opts">
+                                <Toggle k="showSchedule" title="Bugungi jadval" hint="Bugungi darslar ro'yxati" />
+                                <Toggle k="showMonitor" title="Tizim holati" hint="Server, API tezligi, yozuvlar" />
+                                <Toggle k="showActivity" title="So'nggi faollik" hint="Yangi qo'shilganlar lentasi" />
+                                <Toggle k="showCharts" title="Guruhlar diagrammasi va band o'qituvchilar" />
+                            </div>
+                            <label className="opt-sel">Grafik davri (boshlang'ich)
+                                <select value={prefs.range} onChange={e => { const v = Number(e.target.value); setPref('range', v); setRange(v); }}>
+                                    <option value={3}>3 oy</option><option value={6}>6 oy</option><option value={12}>1 yil</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div className="card">
+                            <div className="card-head"><div><h3><Zap size={17} /> Effektlar</h3><small className="mono-sub">Animatsiyalar va fon</small></div><span className="tag">SYS-04</span></div>
+                            <div className="opts">
+                                <Toggle k="motion" title="Animatsiyalar" hint="Sahifa o'tishi, harakatlanuvchi sharlar" />
+                                <Toggle k="hud" title="Kiber HUD fon" hint="Faqat Kiber mavzuda ko'rinadi" />
+                            </div>
+                        </div>
+                    </div>
+                </div></>);
+        }
+
         const pv = pw.new_password;
         const score = (pv.length >= 6 ? 1 : 0) + (pv.length >= 10 ? 1 : 0) + (/[A-Z]/.test(pv) && /[a-z]/.test(pv) ? 1 : 0) + (/\d/.test(pv) && /[^A-Za-z0-9]/.test(pv) ? 1 : 0);
         const scoreTxt = !pv ? 'KUTILMOQDA' : ['JUDA ZAIF', 'ZAIF', "O'RTACHA", 'YAXSHI', 'KUCHLI'][score];
@@ -840,7 +926,7 @@ function AdminDashboard() {
         const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
         const pwType = showPw ? 'text' : 'password';
         return (<>
-            <PageHead title="Sozlamalar" sub="Hisob xavfsizligi va tizim sozlamalari" />
+            <PageHead title="Profil sozlamalari" sub="Hisob xavfsizligi, parol va ko'rinish" />
             <div className="set-grid">
                 <div className="card">
                     <div className="card-head"><div><h3><Lock size={17} /> Parolni o'zgartirish</h3><small className="mono-sub">Kirish kalitini muntazam yangilab turing</small></div></div>
@@ -865,7 +951,7 @@ function AdminDashboard() {
                         <dl className="kv">
                             <div><dt>Ism</dt><dd>{adminName}</dd></div>
                             <div><dt>Rol</dt><dd>Administrator</dd></div>
-                            <div><dt>Markaz</dt><dd>SmartEdu Learning Center</dd></div>
+                            <div><dt>Markaz</dt><dd>{prefs.center} Learning Center</dd></div>
                         </dl>
                     </div>
 
@@ -892,7 +978,7 @@ function AdminDashboard() {
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
-        <div className={`shell neo ${theme === 'light' ? 'day' : theme}`} style={{ position: 'relative', overflow: 'hidden' }}>
+        <div className={`shell neo ${theme === 'light' ? 'day' : theme}${prefs.motion ? '' : ' calm'}`} style={{ position: 'relative', overflow: 'hidden' }}>
             <style>{THEME_CSS}</style>
             <style>{CSS}</style>
             <style>{`
@@ -901,17 +987,17 @@ function AdminDashboard() {
             `}</style>
 
             {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
-            {theme === 'cyber' && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
+            {theme === 'cyber' && prefs.motion && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
                 {ORBS.map((o, i) => (
                     <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
                         style={{ width: o.size, height: o.size, background: `radial-gradient(circle, rgba(${o.c},${o.a}) 0%, rgba(${o.c},0) 68%)` }} />
                 ))}
-                <CyberHud />
+                {prefs.hud && <CyberHud />}
             </div>}
 
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-                <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>SmartEdu</b><span>Learning Center</span></div></div>
+                <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>{prefs.center}</b><span>Learning Center</span></div></div>
                 <nav>
                     {MENU.map(m => (
                         <button key={m.id} className={page === m.id ? 'active' : ''} onClick={() => go(m.id)}>
@@ -932,8 +1018,8 @@ function AdminDashboard() {
                         <div className="am-label">Mavzu</div>
                         <div className="am-themes">{THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} />{t.label}</button>)}</div>
                         <div className="am-sep" />
-                        <button onClick={() => go('settings')}><Settings size={15} /> Sozlamalar</button>
-                        <button onClick={() => go('settings')}><Lock size={15} /> Parolni o'zgartirish</button>
+                        <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
+                        <button onClick={() => go('profile')}><Lock size={15} /> Parolni o'zgartirish</button>
                         <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
                         <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
                         <button onClick={() => { setAcctOpen(false); setModal('help'); }}><Keyboard size={15} /> Tezkor tugmalar</button>
@@ -977,8 +1063,8 @@ function AdminDashboard() {
                     <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
                         {(() => { const T = THEMES.find(t => t.id === theme); return <><T.icon size={15} />{T.label}</>; })()}
                     </button>
-                    <div className="profile clickable" title="Sozlamalar" onClick={() => go('settings')}>
-                        <div><b>SmartEdu</b><span>O'quv markazi</span></div><ChevronDown size={15} />
+                    <div className="profile clickable" title="Profil" onClick={() => go('profile')}>
+                        <div><b>{prefs.center}</b><span>O'quv markazi</span></div><ChevronDown size={15} />
                     </div>
                 </header>
 
@@ -988,7 +1074,7 @@ function AdminDashboard() {
                             <button onClick={fetchData}>Qayta urinish</button></div>
                     )}
                     {loading ? <div className="loading"><div className="spinner" />Yuklanmoqda... (server uyg'onishi 1 daqiqagacha olishi mumkin)</div> : <div key={page} className="page-anim">{renderPage()}</div>}
-                    {!loading && theme === 'cyber' && <div key={`sw-${page}`} className="cy-sweep" aria-hidden="true" />}
+                    {!loading && theme === 'cyber' && prefs.motion && <div key={`sw-${page}`} className="cy-sweep" aria-hidden="true" />}
                 </main>
             </div>
 
