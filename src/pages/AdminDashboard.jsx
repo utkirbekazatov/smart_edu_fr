@@ -72,12 +72,27 @@ const arcPath = (cx, cy, r, a0, a1) => {
     return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`;
 };
 
+// Globus uchun soddalashtirilgan kontinentlar (markaz = Atlantika: chapda Amerika, o'ngda Afrika va Yevropa), mahalliy koordinatalar
+const CONT = [
+    'M-14,-44 L8,-50 L36,-48 L62,-42 L76,-30 L74,-8 L100,6 L82,28 L70,54 L48,86 L30,80 L20,56 L8,32 L-2,18 L-20,12 L-32,-6 L-30,-26 Z', // Afrika
+    'M-22,-52 L-4,-58 L22,-56 L40,-62 L58,-58 L54,-78 L30,-96 L4,-92 L-14,-80 L-26,-64 Z', // Yevropa
+    'M-98,-2 L-72,-18 L-46,-2 L-50,26 L-60,52 L-70,88 L-84,72 L-88,42 L-100,14 Z', // Janubiy Amerika
+    'M-112,-46 L-84,-72 L-50,-64 L-44,-38 L-62,-24 L-82,-22 L-100,-14 Z', // Shimoliy Amerika
+    'M64,-38 L112,-34 L112,-96 L72,-100 L56,-70 Z', // Osiyo
+];
+const WORLD_EXTRA = [
+    'M118,50 L146,44 L152,70 L128,78 Z', // Avstraliya
+    'M84,-6 L104,-10 L96,22 Z', // Hindiston
+];
+const NET_NODES = [[-18, -10], [8, -22], [20, 4], [-6, 16], [-24, 12], [4, -2]];
+
 function CyberHud() {
     return (
         <svg className="cy-hud" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice">
             <defs>
                 <radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#0b3a9c" stopOpacity=".55" /><stop offset="1" stopColor="#020821" stopOpacity="0" /></radialGradient>
                 <pattern id="hx" width="12" height="10.4" patternUnits="userSpaceOnUse"><polygon points="6,0.6 11,3.3 11,8.1 6,10.4 1,8.1 1,3.3" fill="none" stroke="#2effc4" strokeWidth=".7" /></pattern>
+                <pattern id="dt" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#2effc4" /></pattern>
                 <clipPath id="gclip"><circle cx="500" cy="350" r="108" /></clipPath>
             </defs>
 
@@ -85,11 +100,9 @@ function CyberHud() {
             <circle cx="500" cy="350" r="250" fill="url(#gl)" />
             <g clipPath="url(#gclip)">
                 <circle cx="500" cy="350" r="108" fill="#041a55" fillOpacity=".7" />
-                <g className="hud-drift">
-                    <path d="M420,290 q30,-40 70,-20 q25,15 5,45 q-10,30 -40,40 q-20,25 -35,-5 q-15,-30 0,-60z" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
-                    <path d="M520,300 q40,-35 75,-5 q20,35 0,70 q-15,45 -45,40 q-30,-25 -25,-55 q-10,-30 -5,-50z" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
-                    <path d="M405,330 q20,0 25,25 q-10,30 -25,15 q-12,-20 0,-40z" fill="url(#hx)" stroke="#22e5ff" strokeWidth="1" />
-                    <path d="M600,300 q25,-10 40,10 q10,30 -15,40 q-25,-10 -25,-50z" fill="url(#hx)" stroke="#22e5ff" strokeWidth="1" />
+                <g className="hud-drift" transform="translate(500 350)">
+                    {CONT.map((d, i) => <path key={i} d={d} fill="url(#hx)" stroke="#2effc4" strokeWidth="1.3" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 3px rgba(46,255,196,.6))' }} />)}
+                    {CONT.map((d, i) => <path key={`f${i}`} d={d} fill="rgba(46,255,196,.1)" />)}
                 </g>
             </g>
             <circle cx="500" cy="350" r="108" fill="none" stroke="#22e5ff" strokeWidth="2" style={{ filter: 'drop-shadow(0 0 8px #22e5ff)' }} />
@@ -122,6 +135,10 @@ function CyberHud() {
                 <circle r="40" fill="none" stroke="#22e5ff" strokeWidth="1.2" />
                 <g className="hud-spin"><path d={arcPath(0, 0, 47, 200, 330)} fill="none" stroke="#ff4d6d" strokeWidth="4" strokeLinecap="round" /></g>
                 <circle r="26" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
+                <g stroke="rgba(34,229,255,.8)" strokeWidth=".8" className="hud-flicker">
+                    {NET_NODES.map((p, i) => NET_NODES.slice(i + 1).map((q, j) => (i + j) % 2 === 0 ? <line key={`${i}-${j}`} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} /> : null))}
+                </g>
+                {NET_NODES.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.2" fill="#22e5ff" />)}
             </g>
 
             {/* Chap: kontur chiziqlar va grafik */}
@@ -144,10 +161,38 @@ function CyberHud() {
             {[[300, 625], [322, 612], [322, 638], [344, 625]].map(([x, y], i) => <polygon key={i} points={hexPts(x, y, 11)} fill="rgba(34,229,255,.12)" stroke="#22e5ff" strokeWidth="1" className="hud-flicker" style={{ animationDelay: `${i * .5}s` }} />)}
             {[[700, 612], [722, 625], [744, 612], [722, 600], [744, 638]].map(([x, y], i) => <polygon key={i} points={hexPts(x, y, 11)} fill="rgba(79,125,255,.15)" stroke="#4f7dff" strokeWidth="1" className="hud-flicker" style={{ animationDelay: `${i * .4}s` }} />)}
 
-            {/* O'ng tepa: nuqtali xarita */}
-            <g transform="translate(790 60)" fill="#2effc4" opacity=".75">
-                {HUD_DOTS.map((row, r) => row.map(([x, y], c) => ((c > 1 && c < 12 && r > 0 && r < 5 && (c + r) % 4 !== 0) ? <circle key={`${r}-${c}`} cx={x} cy={y} r="2" /> : null)))}
+            {/* O'ng tepa: nuqtali dunyo xaritasi */}
+            <g transform="translate(790 48) scale(.62)" opacity=".85" style={{ filter: 'drop-shadow(0 0 4px rgba(46,255,196,.5))' }}>
+                <clipPath id="wm">{[...CONT, ...WORLD_EXTRA].map((d, i) => <path key={i} d={d} />)}</clipPath>
+                <g transform="translate(120 100)" clipPath="url(#wm)"><rect x="-140" y="-120" width="320" height="240" fill="url(#dt)" /></g>
             </g>
+            <g transform="translate(760 40)" fill="none" stroke="rgba(46,255,196,.6)" strokeWidth="1.5"><path d="M0,14 V0 H14" /><path d="M215,86 V100 H201" /></g>
+
+            {/* Chap: nuqtalar ustuni va pastdagi xira globus */}
+            {[0, 1, 2, 3, 4].map(i => <circle key={i} cx="177" cy={248 + i * 15} r={i > 2 ? 3.2 : 2.6} fill="#4f7dff" className="hud-flicker" style={{ animationDelay: `${i * .3}s` }} />)}
+            <g transform="translate(78 438)">
+                <circle r="42" fill="rgba(2,24,60,.7)" stroke="rgba(46,255,196,.35)" strokeWidth="1.2" />
+                <circle r="42" fill="url(#hx)" opacity=".3" />
+                <circle r="52" fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="1" strokeDasharray="2 5" className="hud-spin" style={{ transformOrigin: '0 0', transformBox: 'view-box' }} />
+            </g>
+
+            {/* Konnektor chiziqlar (panellarni halqaga ulaydi) */}
+            <g fill="none" stroke="rgba(79,125,255,.55)" strokeWidth="1.2">
+                <polyline points="112,88 200,88 232,122" /><polyline points="888,88 800,88 770,122" />
+                <polyline points="20,330 120,330 160,300" /><polyline points="20,588 150,588 190,560" />
+                <polyline points="980,540 850,540 800,505" /><polyline points="820,400 780,400 750,372" />
+            </g>
+
+            {/* O'ng: kvadratlar ro'yxati, aylanalar qatori, DATA yozuvi */}
+            {[0, 1, 2, 3, 4, 5].map(i => <rect key={i} x="612" y={248 + i * 22} width="7" height="7" fill="none" stroke={i < 2 ? '#22e5ff' : 'rgba(46,255,196,.7)'} strokeWidth="1.2" />)}
+            {[0, 1, 2, 3].map(i => <circle key={i} cx={862 + i * 22} cy="188" r="7" fill="none" stroke="rgba(79,125,255,.7)" strokeWidth="1.5" />)}
+            <text x="916" y="558" fill="rgba(79,125,255,.8)" fontSize="11" fontFamily="JetBrains Mono, monospace" letterSpacing="2">DATA</text>
+            <g transform="translate(790 540)" fill="rgba(34,229,255,.12)" stroke="#22e5ff" strokeWidth="1">
+                {[0, 1, 2].map(i => <path key={i} d={`M${i * 36},0 h14 l8,8 v20 h-22 z`} className="hud-flicker" style={{ animationDelay: `${i * .6}s` }} />)}
+            </g>
+
+            {/* Past o'rtada: pufakchalar */}
+            <g fill="#3b5bff"><circle cx="478" cy="684" r="7" /><circle cx="496" cy="676" r="5" fill="#22e5ff" /><circle cx="490" cy="694" r="4" /><circle cx="506" cy="690" r="3" fill="#4f7dff" /></g>
 
             {/* O'ng: spektr */}
             <g transform="translate(790 300)">
