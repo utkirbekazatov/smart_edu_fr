@@ -453,4 +453,5 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .shell.neo.cyber .card{background:linear-gradient(160deg,rgba(6,16,60,.84),rgba(2,8,32,.8)) !important;backdrop-filter:blur(6px)}
 .shell.neo.cyber .sidebar{background:rgba(2,8,32,.82) !important}
 .shell.neo.cyber .topbar{background:rgba(2,8,32,.78) !important}
+@keyframes cyDrift{from{transform:translate(500px,350px) translateX(-9px)}to{transform:translate(500px,350px) translateX(9px)}}
 `;
