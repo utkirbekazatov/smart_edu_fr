@@ -427,4 +427,30 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
   filter:drop-shadow(0 0 14px #22e5ff);animation:cySweep .8s cubic-bezier(.6,0,.3,1) both}
 @keyframes cySweep{0%{transform:translateX(-160px);opacity:1}90%{opacity:1}100%{transform:translateX(calc(100vw));opacity:0}}
 @media(prefers-reduced-motion:reduce){.neo .page-anim,.shell.neo.cyber .page-anim,.shell.neo.cyber .page-anim .card,.cy-sweep{animation:none !important}}
+
+/* HUD fon animatsiyalari */
+.cy-hud{position:absolute;inset:0;width:100%;height:100%;opacity:.8;mix-blend-mode:screen}
+.hud-spin,.hud-spin-rev,.hud-meridian,.hud-bar,.hud-drift,.hud-pulse,.hud-flicker{transform-box:view-box}
+.hud-spin{animation:cySpin 22s linear infinite;transform-box:fill-box;transform-origin:center}
+.hud-spin-rev{animation:cySpin 34s linear infinite reverse;transform-box:fill-box;transform-origin:center}
+.cy-hud g[transform] .hud-spin,.cy-hud g[transform] .hud-spin-rev{transform-origin:0 0;transform-box:view-box}
+.hud-meridian{transform-box:fill-box;transform-origin:center;animation:cyMeridian 7.8s linear infinite}
+@keyframes cyMeridian{0%{transform:scaleX(1)}50%{transform:scaleX(.02)}100%{transform:scaleX(1)}}
+.hud-drift{animation:cyDrift 16s ease-in-out infinite alternate}
+@keyframes cyDrift{from{transform:translateX(-24px)}to{transform:translateX(24px)}}
+.hud-pulse{animation:cyPulse 2.4s ease-in-out infinite}
+@keyframes cyPulse{50%{opacity:.35}}
+.hud-flicker{animation:cyFlick 3s ease-in-out infinite}
+@keyframes cyFlick{0%,100%{opacity:1}45%{opacity:.25}60%{opacity:.8}}
+.hud-bar{transform-box:fill-box;transform-origin:center;animation:cyBar 1.8s ease-in-out infinite}
+@keyframes cyBar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1.2)}}
+.hud-line{stroke-dasharray:400;animation:cyLine 6s linear infinite}
+@keyframes cyLine{from{stroke-dashoffset:400}to{stroke-dashoffset:-400}}
+@media(prefers-reduced-motion:reduce){.cy-hud *{animation:none !important}}
+
+/* Kontent o'qilishi uchun: HUD fonni biroz xiralashtirib, kartalarni zichroq qilamiz */
+.cy-hud{opacity:.6}
+.shell.neo.cyber .card{background:linear-gradient(160deg,rgba(6,16,60,.84),rgba(2,8,32,.8)) !important;backdrop-filter:blur(6px)}
+.shell.neo.cyber .sidebar{background:rgba(2,8,32,.82) !important}
+.shell.neo.cyber .topbar{background:rgba(2,8,32,.78) !important}
 `;
