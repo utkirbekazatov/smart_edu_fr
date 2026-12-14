@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -18,6 +18,11 @@ const MENU = [
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 
+const THEMES = [
+    { id: 'dark', label: 'Tungi', icon: Moon },
+    { id: 'light', label: 'Kunduzgi', icon: Sun },
+    { id: 'cyber', label: 'Kiber', icon: Zap },
+];
 const PALETTE = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const FULL_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
 const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
@@ -142,13 +147,13 @@ function AdminDashboard() {
     const [lastSync, setLastSync] = useState(null);
     const [nowTick, setNowTick] = useState(() => Date.now());
     const [theme, setTheme] = useState(() => {
-        try { return localStorage.getItem('admin_theme') === 'day' ? 'day' : 'night'; } catch { return 'night'; }
+        try { const v = localStorage.getItem('admin_theme'); return THEMES.some(t => t.id === v) ? v : 'dark'; } catch { return 'dark'; }
     });
-    const toggleTheme = () => {
-        const next = theme === 'night' ? 'day' : 'night';
-        setTheme(next);
-        try { localStorage.setItem('admin_theme', next); } catch { /* ignore */ }
+    const applyTheme = (id) => {
+        setTheme(id);
+        try { localStorage.setItem('admin_theme', id); } catch { /* ignore */ }
     };
+    const cycleTheme = () => applyTheme(THEMES[(THEMES.findIndex(t => t.id === theme) + 1) % THEMES.length].id);
     useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
 
     const [newUser, setNewUser] = useState({ name: '', username: '', password: '', role: 'student' });
@@ -356,6 +361,7 @@ function AdminDashboard() {
         if (e.key === 'Escape') { setQuery(''); setSearchOpen(false); e.currentTarget.blur(); }
     };
 
+    const STAT_CODE = { students: 'STU-01', teachers: 'TCH-01', groups: 'GRP-01', courses: 'CRS-01' };
     const StatCard = ({ icon: Icon, tint, label, value, series, color, to }) => (
         <div className="card stat clickable" role="button" tabIndex={0} onClick={() => go(to)} onKeyDown={e => e.key === 'Enter' && go(to)}>
             <div className="stat-top">
@@ -364,51 +370,13 @@ function AdminDashboard() {
                     <div className="stat-value">{value}</div>
                     <div className="stat-label">{label}</div>
                 </div>
+                <span className="stat-code">{STAT_CODE[to]}</span>
             </div>
             <Sparkline values={series} color={color} />
         </div>
     );
 
     const Empty = ({ text }) => <div className="empty">{text}</div>;
-
-    const UserTable = ({ list, role }) => (
-        <div className="table-wrap">
-            <table>
-                <thead><tr><th>Ism</th><th>Login</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
-                <tbody>
-                    {list.length ? list.map(u => (
-                        <tr key={u.id}>
-                            <td><div className="person"><span className="avatar">{initials(u.name)}</span>{u.name}</div></td>
-                            <td className="muted">{u.username}</td>
-                            <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
-                            <td className="right">
-                                <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, role, u.name)}><Key size={15} /></button>
-                                <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, role, u.name)}><Trash2 size={15} /></button>
-                            </td>
-                        </tr>
-                    )) : <tr><td colSpan="4"><Empty text={q ? 'Hech narsa topilmadi' : "Hozircha ma'lumot yo'q"} /></td></tr>}
-                </tbody>
-            </table>
-        </div>
-    );
-
-    const GroupTable = ({ list }) => (
-        <div className="table-wrap">
-            <table>
-                <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th></tr></thead>
-                <tbody>
-                    {list.length ? list.map(g => (
-                        <tr key={g.id}>
-                            <td><b>{g.name}</b></td>
-                            <td>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
-                            <td>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
-                            <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
-                        </tr>
-                    )) : <tr><td colSpan="4"><Empty text={q ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}
-                </tbody>
-            </table>
-        </div>
-    );
 
     const PageHead = ({ title, sub, action }) => (
         <div className="page-head">
@@ -448,7 +416,7 @@ function AdminDashboard() {
                 </div>
 
                 <div className="card">
-                    <div className="card-head"><h3>Tezkor amallar</h3></div>
+                    <div className="card-head"><h3>Tezkor amallar</h3><span className="tag">CMD</span></div>
                     <div className="quick">
                         <button onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>
                         <button onClick={() => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>
@@ -488,7 +456,7 @@ function AdminDashboard() {
 
             <div className="grid-1">
                 <div className="card">
-                    <div className="card-head"><h3>So'nggi faollik</h3></div>
+                    <div className="card-head"><h3>So'nggi faollik</h3><span className="tag">LOG</span></div>
                     {stats.activity.length ? (
                         <ul className="activity">
                             {stats.activity.map((a, i) => (
@@ -582,7 +550,6 @@ function AdminDashboard() {
                     </table></div>
                 </div></>);
         }
-        const DAY = 86400000;
         const download = (name, rows) => {
             const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
             const blob = new Blob(['﻿' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
@@ -592,7 +559,7 @@ function AdminDashboard() {
         };
         const miniStats = (items) => (
             <div className="mini-stats">{items.map(([Ic, cls, val, label], i) => (
-                <div className="card" key={i}><span className={`ms-ico ${cls}`}><Ic size={20} /></span><div><b>{val}</b><span>{label}</span></div></div>
+                <div className="card" key={i}><span className={`ms-ico ${cls}`}><Ic size={20} /></span><div><b>{val}</b><span>{label}</span></div><span className="tag">{`${page.slice(0, 3).toUpperCase()}-0${i + 1}`}</span></div>
             ))}</div>
         );
         const filterBar = (filters, cur, setCur, ph) => (
@@ -740,10 +707,10 @@ function AdminDashboard() {
 
                     <div className="card">
                         <div className="card-head"><div><h3><Sun size={17} /> Ko'rinish</h3><small className="mono-sub">Interfeys mavzusi</small></div></div>
-                        <div className="seg wide">
-                            <button className={theme === 'night' ? 'on' : ''} onClick={() => theme !== 'night' && toggleTheme()}><Moon size={14} /> Tungi</button>
-                            <button className={theme === 'day' ? 'on' : ''} onClick={() => theme !== 'day' && toggleTheme()}><Sun size={14} /> Kunduzgi</button>
+                        <div className="seg wide three">
+                            {THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} /> {t.label}</button>)}
                         </div>
+                        <p className="hint">Kiber — neon va grid uslubi, Tungi — sokin qora, Kunduzgi — yorug' mavzu.</p>
                     </div>
                 </div>
             </div></>);
@@ -752,20 +719,19 @@ function AdminDashboard() {
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
-        <div className={`shell neo ${theme}`} style={{ position: 'relative', overflow: 'hidden' }}>
+        <div className={`shell neo ${theme === 'light' ? 'day' : theme}`} style={{ position: 'relative', overflow: 'hidden' }}>
             <style>{THEME_CSS}</style>
             <style>{CSS}</style>
             <style>{`
-                .shell.neo.night { background: #090e1a !important; }
                 .shell.neo .main { background: transparent !important; position: relative; z-index: 2; }
-                .shell.neo.night .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
-                .shell.neo.night .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
-                .shell.neo.night .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
-                .shell.neo .tag, .shell.neo .stat-code { display: none !important; }
+                .shell.neo.cyber .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
+                .shell.neo.cyber .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
+                .shell.neo.cyber .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
+                .shell.neo:not(.cyber) .tag, .shell.neo:not(.cyber) .stat-code { display: none !important; }
             `}</style>
 
-            {/* JS bilan harakatlanuvchi Moving Blur sharlari */}
-            <div style={{ position: 'absolute', inset: 0, zIndex: 1, overflow: 'hidden', pointerEvents: 'none' }}>
+            {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
+            {theme === 'cyber' && <div style={{ position: 'absolute', inset: 0, zIndex: 1, overflow: 'hidden', pointerEvents: 'none' }}>
                 <div
                     ref={orb1Ref}
                     style={{
@@ -808,7 +774,7 @@ function AdminDashboard() {
                         willChange: 'transform',
                     }}
                 />
-            </div>
+            </div>}
 
             {acctOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 2 }} onClick={() => setAcctOpen(false)} />}
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
@@ -865,8 +831,8 @@ function AdminDashboard() {
                         )}
                     </div>
                     <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'}</button>
-                    <button className="theme-btn" onClick={toggleTheme} title="Mavzuni almashtirish">
-                        {theme === 'night' ? <Moon size={15} /> : <Sun size={15} />}{theme === 'night' ? 'Tungi' : 'Kunduzgi'}
+                    <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
+                        {(() => { const T = THEMES.find(t => t.id === theme); return <><T.icon size={15} />{T.label}</>; })()}
                     </button>
                     <div className="profile clickable" title="Sozlamalar" onClick={() => go('settings')}>
                         <div><b>SmartEdu</b><span>O'quv markazi</span></div><ChevronDown size={15} />
