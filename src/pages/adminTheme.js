@@ -454,4 +454,17 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .shell.neo.cyber .sidebar{background:rgba(2,8,32,.82) !important}
 .shell.neo.cyber .topbar{background:rgba(2,8,32,.78) !important}
 @keyframes cyDrift{from{transform:translate(500px,350px) translateX(-9px)}to{transform:translate(500px,350px) translateX(9px)}}
+
+/* Hisob menyusi */
+.neo .acct svg.flip{transform:rotate(180deg)}.neo .acct svg{transition:.2s}
+.neo .acct-menu{padding:8px;gap:2px;bottom:calc(100% + 10px);max-height:75vh;overflow:auto}
+.neo .am-head{display:flex;align-items:center;gap:10px;padding:8px 8px 12px;text-align:left}
+.neo .am-head div{display:grid}.neo .am-head b{color:#f8fafc;font-size:13.5px}.neo .am-head span:not(.avatar){font-size:11.5px;color:#94a3b8}
+.neo .am-label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;padding:4px 10px}
+.neo .am-themes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 4px 6px}
+.neo .acct-menu .am-themes button{justify-content:center;gap:5px;font-size:12px;padding:8px 4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.neo .acct-menu .am-themes button.on{border-color:#22e5ff;color:#67e8f9;background:rgba(34,229,255,.12)}
+.neo .am-sep{height:1px;background:rgba(255,255,255,.08);margin:6px 2px}
+.neo kbd{font-family:var(--mono,monospace);font-size:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-bottom-width:2px;border-radius:6px;padding:2px 8px;color:#f8fafc}
+.shell.neo.day .am-head b,.shell.neo.day kbd{color:#0f172a}.shell.neo.day .am-themes button{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1)}
 `;
