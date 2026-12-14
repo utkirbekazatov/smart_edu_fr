@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Maximize, Keyboard, Copy
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -300,6 +300,25 @@ function AdminDashboard() {
     const [cFilter, setCFilter] = useState('all');
     const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
+    const acctRef = useRef(null);
+    const searchRef = useRef(null);
+    // Tashqariga bosilsa yoki sahifa almashsa menyu yopiladi
+    useEffect(() => {
+        if (!acctOpen) return undefined;
+        const onDown = (e) => { if (acctRef.current && !acctRef.current.contains(e.target)) setAcctOpen(false); };
+        document.addEventListener('mousedown', onDown);
+        document.addEventListener('touchstart', onDown);
+        return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); };
+    }, [acctOpen]);
+    // "/" bosilsa qidiruvga o'tadi
+    useEffect(() => {
+        const onSlash = (e) => {
+            const tag = (e.target.tagName || '').toLowerCase();
+            if (e.key === '/' && !['input', 'textarea', 'select'].includes(tag)) { e.preventDefault(); searchRef.current?.focus(); }
+        };
+        window.addEventListener('keydown', onSlash);
+        return () => window.removeEventListener('keydown', onSlash);
+    }, []);
     const [apiMs, setApiMs] = useState(null);
     const [lastSync, setLastSync] = useState(null);
     const [nowTick, setNowTick] = useState(() => Date.now());
@@ -499,7 +518,7 @@ function AdminDashboard() {
     const today = `${nowD.getDate()}-${FULL[nowD.getMonth()].toLowerCase()}, ${nowD.getFullYear()}`;
     const current = MENU.find(m => m.id === page);
 
-    const go = (id, text = '') => { setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
+    const go = (id, text = '') => { setAcctOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
     const closeModal = () => { setModal(null); setReturnTo(null); };
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
@@ -890,7 +909,6 @@ function AdminDashboard() {
                 <CyberHud />
             </div>}
 
-            {acctOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 2 }} onClick={() => setAcctOpen(false)} />}
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>SmartEdu</b><span>Learning Center</span></div></div>
@@ -902,15 +920,25 @@ function AdminDashboard() {
                         </button>
                     ))}
                 </nav>
-                <div className="acct-wrap">
-                    <button className="acct" onClick={() => setAcctOpen(o => !o)}>
+                <div className="acct-wrap" ref={acctRef}>
+                    <button className="acct" onClick={() => setAcctOpen(o => !o)} aria-expanded={acctOpen}>
                         <span className="avatar lg">{initials(adminName)}</span>
                         <div><b>{adminName}</b><span>Administrator</span></div>
-                        <ChevronDown size={16} />
+                        <ChevronDown size={16} className={acctOpen ? 'flip' : ''} />
                     </button>
                     {acctOpen && <div className="acct-menu">
-                        <button onClick={() => { go('settings'); setAcctOpen(false); }}><Settings size={15} /> Sozlamalar</button>
-                        <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Yangilash</button>
+                        <div className="am-head"><span className="avatar lg">{initials(adminName)}</span>
+                            <div><b>{adminName}</b><span>{loadError ? 'Server ulanmagan' : lastSync ? `Yangilangan: ${lastSync.toTimeString().slice(0, 5)}` : 'Administrator'}</span></div></div>
+                        <div className="am-label">Mavzu</div>
+                        <div className="am-themes">{THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} />{t.label}</button>)}</div>
+                        <div className="am-sep" />
+                        <button onClick={() => go('settings')}><Settings size={15} /> Sozlamalar</button>
+                        <button onClick={() => go('settings')}><Lock size={15} /> Parolni o'zgartirish</button>
+                        <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
+                        <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
+                        <button onClick={() => { setAcctOpen(false); setModal('help'); }}><Keyboard size={15} /> Tezkor tugmalar</button>
+                        <button onClick={() => { setAcctOpen(false); try { navigator.clipboard.writeText(window.location.origin + '/login'); notify('Kirish havolasi nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kirish havolasini nusxalash</button>
+                        <div className="am-sep" />
                         <button className="out" onClick={logout}><LogOut size={15} /> Chiqish</button>
                     </div>}
                 </div>
@@ -921,6 +949,7 @@ function AdminDashboard() {
                     <button className="menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={22} /></button>
                     <div className="search"><Search size={17} />
                         <input
+                            ref={searchRef}
                             placeholder={globalSearch ? "Qidirish: o'quvchi, o'qituvchi, kurs, guruh..." : `Qidirish: ${current?.label.toLowerCase()}...`}
                             value={query}
                             onChange={e => { setQuery(e.target.value); setSearchOpen(true); }}
@@ -967,9 +996,18 @@ function AdminDashboard() {
                 <div className="modal-bg" onClick={closeModal}>
                     <div className="modal" onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
-                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : 'Yangi guruh'}</h3>
+                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : 'Yangi guruh'}</h3>
                             <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
+
+                        {modal === 'help' && (
+                            <dl className="kv keys">
+                                <div><dt>Qidiruvga o'tish</dt><dd><kbd>/</kbd></dd></div>
+                                <div><dt>Qidiruvdan natijaga o'tish</dt><dd><kbd>Enter</kbd></dd></div>
+                                <div><dt>Oyna / qidiruv / menyuni yopish</dt><dd><kbd>Esc</kbd></dd></div>
+                                <div><dt>Mavzuni almashtirish</dt><dd>tepadagi tugma</dd></div>
+                            </dl>
+                        )}
 
                         {isUserModal && (
                             <form className="form" onSubmit={createUser}>
