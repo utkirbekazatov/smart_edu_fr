@@ -354,4 +354,53 @@ body:has(.shell.neo.dark){background-color:#07080a !important}
 .neo .seg.three{display:grid;grid-template-columns:repeat(3,1fr)}
 .neo .stat-code{top:9px !important}.neo .stat .stat-top{padding-top:10px}
 .neo .stat-value{font-size:24px;word-break:keep-all}
+
+/* ===== KIBER: HUD / sci-fi (to'q ko'k + neon qizil, cyan) ===== */
+.cy-bg{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.cy-orb{position:absolute;top:0;left:0;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;will-change:transform}
+.cy-ring{position:absolute;left:50%;top:50%;width:min(88vh,900px);aspect-ratio:1;margin:calc(min(88vh,900px) / -2) 0 0 calc(min(88vh,900px) / -2);opacity:.5}
+.cy-ring circle{fill:none;stroke:rgba(34,229,255,.28);stroke-width:1.2;stroke-dasharray:2 7}
+.cy-ring .arc{stroke:#ff4d6d;stroke-width:3;stroke-dasharray:120 1080;stroke-linecap:round;filter:drop-shadow(0 0 6px #ff4d6d)}
+.cy-ring .arc2{stroke:#22e5ff;stroke-width:3;stroke-dasharray:90 860;stroke-linecap:round;filter:drop-shadow(0 0 6px #22e5ff)}
+.cy-ring .thin{stroke:rgba(79,125,255,.45);stroke-dasharray:none}
+.cy-ring.r1{animation:cySpin 38s linear infinite}
+.cy-ring.r2{animation:cySpin 26s linear infinite reverse}
+.cy-ring.r3{animation:cySpin 60s linear infinite}
+@keyframes cySpin{to{transform:rotate(360deg)}}
+
+.shell.neo.cyber{
+  background-color:#020821 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 45%,rgba(30,64,175,.28),transparent 62%),
+    linear-gradient(rgba(34,229,255,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,229,255,.06) 1px,transparent 1px) !important;
+  background-size:100% 100%,30px 30px,30px 30px;
+  border-color:rgba(34,229,255,.35);
+  box-shadow:0 0 0 1px rgba(34,229,255,.1),0 0 60px rgba(30,80,255,.25),0 24px 64px rgba(0,0,0,.7)
+}
+body:has(.shell.neo.cyber){background-color:#010414 !important}
+.shell.neo.cyber .sidebar{background:rgba(3,10,38,.72) !important;border-right:1px solid rgba(34,229,255,.22)}
+.shell.neo.cyber .topbar{background:rgba(3,10,38,.6) !important;border-bottom:1px solid rgba(34,229,255,.2)}
+.shell.neo.cyber .card{
+  background:linear-gradient(160deg,rgba(8,22,78,.55),rgba(3,10,40,.5)) !important;
+  border:1px solid rgba(34,229,255,.28) !important;position:relative;
+  box-shadow:0 0 22px rgba(30,80,255,.16),inset 0 0 30px rgba(34,229,255,.04)
+}
+.shell.neo.cyber .card::before,.shell.neo.cyber .card::after{content:'';position:absolute;width:14px;height:14px;pointer-events:none}
+.shell.neo.cyber .card::before{top:-1px;left:-1px;border-top:2px solid #22e5ff;border-left:2px solid #22e5ff;border-top-left-radius:6px;filter:drop-shadow(0 0 4px #22e5ff)}
+.shell.neo.cyber .card::after{bottom:-1px;right:-1px;border-bottom:2px solid #ff4d6d;border-right:2px solid #ff4d6d;border-bottom-right-radius:6px;filter:drop-shadow(0 0 4px #ff4d6d)}
+.shell.neo.cyber .card-head h3,.shell.neo.cyber .page-head h1{text-shadow:0 0 14px rgba(34,229,255,.35)}
+.shell.neo.cyber .sidebar nav button.active{background:linear-gradient(90deg,rgba(34,229,255,.22),rgba(34,229,255,.05));border-color:#22e5ff;box-shadow:0 0 18px rgba(34,229,255,.35),inset 3px 0 0 #ff4d6d}
+.shell.neo.cyber .btn.primary{background:linear-gradient(135deg,#22e5ff,#3b5bff);color:#02101f;font-weight:700;box-shadow:0 0 24px rgba(34,229,255,.5)}
+.shell.neo.cyber .btn.ghost,.shell.neo.cyber .theme-btn,.shell.neo.cyber .sys-pill,.shell.neo.cyber .search,.shell.neo.cyber .profile,.shell.neo.cyber .acct,.shell.neo.cyber .date-pill{border-color:rgba(34,229,255,.3);background:rgba(8,22,78,.45)}
+.shell.neo.cyber .sys-pill i{background:#2effc4;box-shadow:0 0 10px #2effc4}
+.shell.neo.cyber .stat-value,.shell.neo.cyber .mini-stats b{text-shadow:0 0 16px rgba(34,229,255,.45)}
+.shell.neo.cyber .tag,.shell.neo.cyber .stat-code{color:#ff4d6d;text-shadow:0 0 8px rgba(255,77,109,.6)}
+.shell.neo.cyber .chart-svg path,.shell.neo.cyber .spark path{filter:drop-shadow(0 0 5px currentColor)}
+.shell.neo.cyber .chart-svg path[stroke],.shell.neo.cyber .spark path[stroke]{filter:drop-shadow(0 0 6px rgba(34,229,255,.7))}
+.shell.neo.cyber .quick button{background:rgba(8,22,78,.4);border-color:rgba(34,229,255,.25)}
+.shell.neo.cyber .quick button:hover{border-color:#22e5ff;box-shadow:0 0 22px rgba(34,229,255,.35)}
+.shell.neo.cyber th{color:#7dd3fc}
+.shell.neo.cyber .st.live{color:#22e5ff}.shell.neo.cyber .rank em,.shell.neo.cyber .count-chip{color:#22e5ff;border-color:rgba(34,229,255,.4);background:rgba(34,229,255,.1)}
+.shell.neo.cyber .main,.shell.neo.cyber .sidebar{z-index:2}
 `;
