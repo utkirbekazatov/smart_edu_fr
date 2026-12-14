@@ -1023,7 +1023,7 @@ function AdminDashboard() {
                         <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
                         <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
                         <button onClick={() => { setAcctOpen(false); setModal('help'); }}><Keyboard size={15} /> Tezkor tugmalar</button>
-                        <button onClick={() => { setAcctOpen(false); try { navigator.clipboard.writeText(window.location.origin + '/login'); notify('Kirish havolasi nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kirish havolasini nusxalash</button>
+                        <button onClick={() => { setAcctOpen(false); try { navigator.clipboard.writeText(window.location.origin + '/login'); notify('Kirish havolasi nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Havolani nusxalash</button>
                         <div className="am-sep" />
                         <button className="out" onClick={logout}><LogOut size={15} /> Chiqish</button>
                     </div>}
