@@ -403,4 +403,28 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .shell.neo.cyber th{color:#7dd3fc}
 .shell.neo.cyber .st.live{color:#22e5ff}.shell.neo.cyber .rank em,.shell.neo.cyber .count-chip{color:#22e5ff;border-color:rgba(34,229,255,.4);background:rgba(34,229,255,.1)}
 .shell.neo.cyber .main,.shell.neo.cyber .sidebar{z-index:2}
+
+/* ===== Sahifalar o'tish animatsiyasi ===== */
+.neo .page-anim{animation:pgIn .35s ease both}
+@keyframes pgIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* Kiber: PowerPoint "transition" kabi — skanerlash chizig'i + blur/glitch bilan ochilish */
+.shell.neo.cyber .page-anim{animation:cyIn .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cyIn{
+  0%{opacity:0;transform:translateX(70px) scale(.97);filter:blur(10px) hue-rotate(40deg);clip-path:inset(0 100% 0 0)}
+  35%{opacity:1;filter:blur(3px) hue-rotate(-20deg);clip-path:inset(0 35% 0 0)}
+  50%{transform:translateX(-6px) scale(1);filter:blur(1px) drop-shadow(3px 0 0 rgba(255,77,109,.7)) drop-shadow(-3px 0 0 rgba(34,229,255,.7))}
+  60%{transform:translateX(3px)}
+  100%{opacity:1;transform:none;filter:none;clip-path:inset(0 0 0 0)}
+}
+.shell.neo.cyber .page-anim .card,.shell.neo.cyber .page-anim .page-head{animation:cyCard .6s cubic-bezier(.2,.8,.2,1) both}
+.shell.neo.cyber .page-anim > *:nth-child(2) .card,.shell.neo.cyber .page-anim > *:nth-child(2) > .card{animation-delay:.08s}
+.shell.neo.cyber .page-anim > *:nth-child(3) .card,.shell.neo.cyber .page-anim > *:nth-child(3) > .card{animation-delay:.16s}
+.shell.neo.cyber .page-anim > *:nth-child(4) .card{animation-delay:.24s}
+@keyframes cyCard{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+.cy-sweep{position:absolute;top:0;bottom:0;left:0;width:140px;z-index:20;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(34,229,255,.0) 10%,rgba(34,229,255,.45) 80%,#22e5ff 96%,rgba(255,77,109,.9) 100%);
+  filter:drop-shadow(0 0 14px #22e5ff);animation:cySweep .8s cubic-bezier(.6,0,.3,1) both}
+@keyframes cySweep{0%{transform:translateX(-160px);opacity:1}90%{opacity:1}100%{transform:translateX(calc(100vw));opacity:0}}
+@media(prefers-reduced-motion:reduce){.neo .page-anim,.shell.neo.cyber .page-anim,.shell.neo.cyber .page-anim .card,.cy-sweep{animation:none !important}}
 `;
