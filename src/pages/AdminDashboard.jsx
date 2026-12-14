@@ -61,6 +61,109 @@ function timeAgo(iso) {
     return `${Math.floor(d / 30)} oy oldin`;
 }
 
+
+// Kiber mavzu uchun orqa fon: o'zimiz chizgan sci-fi HUD (globus, halqalar, o'lchagichlar). Hammasi SVG, animatsiyali.
+const HUD_BARS = Array.from({ length: 30 }, (_, i) => ({ h: 8 + Math.abs(Math.sin(i * 1.7) * 26) + (i % 5) * 3, d: (i * 0.13) % 2 }));
+const HUD_DOTS = Array.from({ length: 6 }, (_, r) => Array.from({ length: 14 }, (_, c) => [c * 11 + (r % 2) * 5.5, r * 10]));
+const hexPts = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => `${(cx + r * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(cy + r * Math.sin(Math.PI / 3 * i)).toFixed(1)}`).join(' ');
+const arcPath = (cx, cy, r, a0, a1) => {
+    const p = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`;
+};
+
+function CyberHud() {
+    return (
+        <svg className="cy-hud" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#0b3a9c" stopOpacity=".55" /><stop offset="1" stopColor="#020821" stopOpacity="0" /></radialGradient>
+                <pattern id="hx" width="12" height="10.4" patternUnits="userSpaceOnUse"><polygon points="6,0.6 11,3.3 11,8.1 6,10.4 1,8.1 1,3.3" fill="none" stroke="#2effc4" strokeWidth=".7" /></pattern>
+                <clipPath id="gclip"><circle cx="500" cy="350" r="108" /></clipPath>
+            </defs>
+
+            {/* Markaziy globus */}
+            <circle cx="500" cy="350" r="250" fill="url(#gl)" />
+            <g clipPath="url(#gclip)">
+                <circle cx="500" cy="350" r="108" fill="#041a55" fillOpacity=".7" />
+                <g className="hud-drift">
+                    <path d="M420,290 q30,-40 70,-20 q25,15 5,45 q-10,30 -40,40 q-20,25 -35,-5 q-15,-30 0,-60z" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
+                    <path d="M520,300 q40,-35 75,-5 q20,35 0,70 q-15,45 -45,40 q-30,-25 -25,-55 q-10,-30 -5,-50z" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
+                    <path d="M405,330 q20,0 25,25 q-10,30 -25,15 q-12,-20 0,-40z" fill="url(#hx)" stroke="#22e5ff" strokeWidth="1" />
+                    <path d="M600,300 q25,-10 40,10 q10,30 -15,40 q-25,-10 -25,-50z" fill="url(#hx)" stroke="#22e5ff" strokeWidth="1" />
+                </g>
+            </g>
+            <circle cx="500" cy="350" r="108" fill="none" stroke="#22e5ff" strokeWidth="2" style={{ filter: 'drop-shadow(0 0 8px #22e5ff)' }} />
+            {[0, 1, 2].map(i => <ellipse key={i} className="hud-meridian" style={{ animationDelay: `${-i * 2.6}s` }} cx="500" cy="350" rx="108" ry="108" fill="none" stroke="rgba(34,229,255,.45)" strokeWidth="1" />)}
+            {[-70, -35, 0, 35, 70].map(dy => <ellipse key={dy} cx="500" cy={350 + dy} rx={Math.sqrt(108 * 108 - dy * dy)} ry="9" fill="none" stroke="rgba(34,229,255,.22)" strokeWidth=".8" />)}
+
+            {/* Halqalar */}
+            <g className="hud-spin" style={{ transformOrigin: '500px 350px' }}>
+                <circle cx="500" cy="350" r="135" fill="none" stroke="rgba(34,229,255,.4)" strokeWidth="1.2" strokeDasharray="2 6" />
+                <path d={arcPath(500, 350, 135, -30, 40)} fill="none" stroke="#22e5ff" strokeWidth="3" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px #22e5ff)' }} />
+            </g>
+            <g className="hud-spin-rev" style={{ transformOrigin: '500px 350px' }}>
+                <circle cx="500" cy="350" r="160" fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="6" strokeDasharray="1.5 7" />
+                <path d={arcPath(500, 350, 160, 150, 215)} fill="none" stroke="#ff4d6d" strokeWidth="3" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px #ff4d6d)' }} />
+            </g>
+            <path d={arcPath(500, 350, 190, 195, 345)} fill="none" stroke="#ff4d6d" strokeWidth="9" strokeDasharray="2.5 6" opacity=".85" className="hud-pulse" />
+            <path d={arcPath(500, 350, 232, 150, 210)} fill="none" stroke="#2effc4" strokeWidth="2" opacity=".7" />
+            <path d={arcPath(500, 350, 232, 330, 390)} fill="none" stroke="#2effc4" strokeWidth="2" opacity=".7" />
+
+            {/* Katta qizil yoy + uchidagi nuqtalar */}
+            <path d={arcPath(500, 350, 300, 162, 378)} fill="none" stroke="#ff4d6d" strokeWidth="2.5" style={{ filter: 'drop-shadow(0 0 8px #ff4d6d)' }} />
+            {[162, 378].map(a => <circle key={a} cx={500 + 300 * Math.cos(a * Math.PI / 180)} cy={350 + 300 * Math.sin(a * Math.PI / 180)} r="6" fill="#ff4d6d" className="hud-pulse" style={{ filter: 'drop-shadow(0 0 8px #ff4d6d)' }} />)}
+            <path d={arcPath(500, 350, 330, 110, 160)} fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="5" />
+            <path d={arcPath(500, 350, 330, 20, 70)} fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="5" />
+            {[0, 1, 2, 3].map(i => <circle key={i} cx={460 + i * 27} cy="62" r="9" fill="none" stroke="rgba(34,229,255,.5)" strokeWidth="1.2" />)}
+
+            {/* Tepa-chap: kichik tarmoq globusi */}
+            <g transform="translate(95 95)">
+                <circle r="52" fill="none" stroke="rgba(79,125,255,.55)" strokeWidth="2" strokeDasharray="1 5" />
+                <circle r="40" fill="none" stroke="#22e5ff" strokeWidth="1.2" />
+                <g className="hud-spin"><path d={arcPath(0, 0, 47, 200, 330)} fill="none" stroke="#ff4d6d" strokeWidth="4" strokeLinecap="round" /></g>
+                <circle r="26" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
+            </g>
+
+            {/* Chap: kontur chiziqlar va grafik */}
+            <g transform="translate(20 210)" opacity=".7" fill="none" stroke="rgba(79,125,255,.7)" strokeWidth="1">
+                <rect width="130" height="85" stroke="rgba(34,229,255,.35)" />
+                {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M0,${14 + i * 12} q30,${-14 + i * 3} 60,0 t70,${i % 2 ? 6 : -6}`} />)}
+            </g>
+            <polyline className="hud-line" points={Array.from({ length: 24 }, (_, i) => `${20 + i * 5.5},${340 - Math.abs(Math.sin(i * 1.3)) * 22 - (i % 4) * 3}`).join(' ')} fill="none" stroke="#3b5bff" strokeWidth="2" />
+
+            {/* Past: 4 ta kichik globus halqasi */}
+            {[0, 1, 2, 3].map(i => (
+                <g key={i} transform={`translate(${400 + i * 66} 640)`}>
+                    <circle r="26" fill="none" stroke="rgba(79,125,255,.8)" strokeWidth="4" />
+                    <g className={i % 2 ? 'hud-spin-rev' : 'hud-spin'}><path d={arcPath(0, 0, 26, 220, 340)} fill="none" stroke="#22e5ff" strokeWidth="4" strokeLinecap="round" /></g>
+                    <circle r="15" fill="url(#hx)" stroke="#22e5ff" strokeWidth="1" />
+                </g>
+            ))}
+
+            {/* Past-chap va past-o'ng: olti burchaklar */}
+            {[[300, 625], [322, 612], [322, 638], [344, 625]].map(([x, y], i) => <polygon key={i} points={hexPts(x, y, 11)} fill="rgba(34,229,255,.12)" stroke="#22e5ff" strokeWidth="1" className="hud-flicker" style={{ animationDelay: `${i * .5}s` }} />)}
+            {[[700, 612], [722, 625], [744, 612], [722, 600], [744, 638]].map(([x, y], i) => <polygon key={i} points={hexPts(x, y, 11)} fill="rgba(79,125,255,.15)" stroke="#4f7dff" strokeWidth="1" className="hud-flicker" style={{ animationDelay: `${i * .4}s` }} />)}
+
+            {/* O'ng tepa: nuqtali xarita */}
+            <g transform="translate(790 60)" fill="#2effc4" opacity=".75">
+                {HUD_DOTS.map((row, r) => row.map(([x, y], c) => ((c > 1 && c < 12 && r > 0 && r < 5 && (c + r) % 4 !== 0) ? <circle key={`${r}-${c}`} cx={x} cy={y} r="2" /> : null)))}
+            </g>
+
+            {/* O'ng: spektr */}
+            <g transform="translate(790 300)">
+                {HUD_BARS.map((b, i) => <rect key={i} className="hud-bar" x={i * 6} y={-b.h} width="2.4" height={b.h * 2} fill="#3b5bff" style={{ animationDelay: `${-b.d}s`, transformOrigin: `${i * 6}px 0px` }} />)}
+            </g>
+            <g transform="translate(790 160)" fill="none" stroke="rgba(79,125,255,.6)">
+                <rect width="100" height="6" /><rect y="14" width="60" height="6" /><rect x="70" y="14" width="30" height="6" stroke="#22e5ff" />
+                <rect y="150" width="40" height="5" stroke="#ff4d6d" /><rect x="46" y="150" width="30" height="5" stroke="#22e5ff" />
+            </g>
+            <g transform="translate(790 470)" fill="none" stroke="rgba(79,125,255,.6)">
+                {[0, 1, 2].map(i => <g key={i}><rect x={i * 36} width="22" height="30" /><rect x={i * 36} y="44" width="22" height="30" stroke="#22e5ff" /></g>)}
+            </g>
+        </svg>
+    );
+}
+
 function Sparkline({ values, color }) {
     const w = 140, h = 40;
     const max = Math.max(...values, 1);
@@ -730,9 +833,6 @@ function AdminDashboard() {
             <style>{CSS}</style>
             <style>{`
                 .shell.neo .main { background: transparent !important; position: relative; z-index: 2; }
-                .shell.neo.cyber .sidebar { background: rgba(13, 19, 33, 0.55) !important; backdrop-filter: blur(22px); position: relative; z-index: 3; }
-                .shell.neo.cyber .card { background: rgba(17, 24, 39, 0.45) !important; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09) !important; }
-                .shell.neo.cyber .topbar { background: rgba(13, 19, 33, 0.45) !important; backdrop-filter: blur(20px); }
                 .shell.neo:not(.cyber) .tag, .shell.neo:not(.cyber) .stat-code { display: none !important; }
             `}</style>
 
@@ -742,9 +842,7 @@ function AdminDashboard() {
                     <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
                         style={{ width: o.size, height: o.size, background: `radial-gradient(circle, rgba(${o.c},${o.a}) 0%, rgba(${o.c},0) 68%)` }} />
                 ))}
-                <svg className="cy-ring r1" viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" /><circle cx="200" cy="200" r="190" className="arc" /></svg>
-                <svg className="cy-ring r2" viewBox="0 0 400 400"><circle cx="200" cy="200" r="150" /><circle cx="200" cy="200" r="150" className="arc2" /></svg>
-                <svg className="cy-ring r3" viewBox="0 0 400 400"><circle cx="200" cy="200" r="110" /><circle cx="200" cy="200" r="70" className="thin" /></svg>
+                <CyberHud />
             </div>}
 
             {acctOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 2 }} onClick={() => setAcctOpen(false)} />}
