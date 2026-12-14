@@ -483,4 +483,14 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .shell.neo.day .opt{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}.shell.neo.day .opt b{color:#0f172a}
 .shell.neo.day .sw{background:rgba(15,23,42,.18)}.shell.neo.day .opt-sel{color:#334155}.shell.neo.day .opt-sel select{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
 .neo.calm .page-anim,.neo.calm .page-anim *,.neo.calm .cy-sweep,.neo.calm .cy-hud *{animation:none !important}
+
+/* Hisob menyusi: gorizontal aylantirish yo'q */
+.neo .acct-menu{overflow-x:hidden !important;overflow-y:auto;scrollbar-width:none;box-sizing:border-box}
+.neo .acct-menu::-webkit-scrollbar{display:none}
+.neo .acct-menu>button{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.neo .am-themes{min-width:0}
+.neo .acct-menu .am-themes button{min-width:0;width:auto;padding:8px 2px;font-size:11.5px;gap:4px;overflow:hidden}
+.neo .acct-menu .am-themes svg{flex:none}
+.neo .am-head div{min-width:0}.neo .am-head span:not(.avatar){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.neo .main{overflow-x:hidden}
 `;
