@@ -4,7 +4,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Maximize, Keyboard, Copy, SlidersHorizontal
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -18,7 +18,7 @@ const MENU = [
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 
-const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0 };
+const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
 const THEMES = [
     { id: 'dark', label: 'Tungi', icon: Moon },
     { id: 'light', label: 'Kunduzgi', icon: Sun },
@@ -872,6 +872,7 @@ function AdminDashboard() {
                                         {[45, 60, 90, 120].map(m => <option key={m} value={m}>{m} daqiqa</option>)}
                                     </select>
                                 </label>
+                                <button type="button" className="btn ghost wide" onClick={() => setModal('company')}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
                                 <p className="hint">Dars davomiyligi "Bugungi jadval"da dars qachon TUGAGAN deb belgilanishini aniqlaydi.</p>
                             </div>
                         </div>
@@ -997,7 +998,7 @@ function AdminDashboard() {
 
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-                <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>{prefs.center}</b><span>Learning Center</span></div></div>
+                <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>{prefs.center}</b><span>{prefs.tagline}</span></div></div>
                 <nav>
                     {MENU.map(m => (
                         <button key={m.id} className={page === m.id ? 'active' : ''} onClick={() => go(m.id)}>
@@ -1019,6 +1020,7 @@ function AdminDashboard() {
                         <div className="am-themes">{THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} />{t.label}</button>)}</div>
                         <div className="am-sep" />
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
+                        <button onClick={() => { setAcctOpen(false); setModal('company'); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
                         <button onClick={() => go('profile')}><Lock size={15} /> Parolni o'zgartirish</button>
                         <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
                         <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
@@ -1063,9 +1065,10 @@ function AdminDashboard() {
                     <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
                         {(() => { const T = THEMES.find(t => t.id === theme); return <><T.icon size={15} />{T.label}</>; })()}
                     </button>
-                    <div className="profile clickable" title="Profil" onClick={() => go('profile')}>
-                        <div><b>{prefs.center}</b><span>O'quv markazi</span></div><ChevronDown size={15} />
-                    </div>
+                    <button className="profile company-chip" title="Kompaniya ma'lumotlari" onClick={() => { setAcctOpen(false); setModal('company'); }}>
+                        <span className="co-logo">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
+                        <div><b>{prefs.center}</b><span>Kompaniya</span></div><ChevronDown size={15} />
+                    </button>
                 </header>
 
                 <main className="content">
@@ -1080,11 +1083,46 @@ function AdminDashboard() {
 
             {modal && (
                 <div className="modal-bg" onClick={closeModal}>
-                    <div className="modal" onClick={e => e.stopPropagation()}>
+                    <div className={`modal${modal === 'company' ? ' wide' : ''}`} onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
-                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : 'Yangi guruh'}</h3>
+                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : modal === 'company' ? 'Kompaniya ma\'lumotlari' : 'Yangi guruh'}</h3>
                             <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
+
+                        {modal === 'company' && (() => {
+                            const c = prefs.company;
+                            const setC = (k, v) => setPref('company', { ...prefs.company, [k]: v });
+                            const FIELDS = [['phone', 'Telefon', Phone, '+998 90 123 45 67'], ['email', 'Elektron pochta', Mail, 'info@markaz.uz'], ['address', 'Manzil', MapPin, 'Toshkent, ...'], ['website', 'Veb-sayt', Globe, 'https://...'], ['hours', 'Ish vaqti', Clock3, 'Du–Sha, 09:00–20:00'], ['telegram', 'Telegram', Send, '@markaz'], ];
+                            const card = [prefs.center, prefs.tagline, ...FIELDS.filter(([k]) => c[k]).map(([k, l]) => `${l}: ${c[k]}`)].join('\n');
+                            return (
+                                <div className="co-body">
+                                    <div className="co-hero">
+                                        <span className="co-logo big">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
+                                        <div className="co-names">
+                                            <input value={prefs.center} maxLength={24} onChange={e => setPref('center', e.target.value || 'SmartEdu')} placeholder="Kompaniya nomi" />
+                                            <input value={prefs.tagline} maxLength={40} onChange={e => setPref('tagline', e.target.value)} placeholder="Shior yoki yo'nalish" />
+                                        </div>
+                                    </div>
+                                    <div className="co-stats">
+                                        {[[GraduationCap, students.length, "O'quvchilar"], [Users, teachers.length, "O'qituvchilar"], [BookOpen, courses.length, 'Kurslar'], [Layers, groups.length, 'Guruhlar']].map(([Ic, n, l]) => (
+                                            <div key={l}><Ic size={16} /><b>{n}</b><span>{l}</span></div>
+                                        ))}
+                                    </div>
+                                    <div className="co-fields">
+                                        {FIELDS.map(([k, l, Ic, ph]) => (
+                                            <label key={k}><span><Ic size={13} /> {l}</span>
+                                                <input value={c[k]} onChange={e => setC(k, e.target.value)} placeholder={ph} /></label>
+                                        ))}
+                                        <label><span><Send size={13} /> Instagram</span><input value={c.instagram} onChange={e => setC('instagram', e.target.value)} placeholder="@markaz" /></label>
+                                    </div>
+                                    <p className="hint">O'zgarishlar avtomatik saqlanadi. Ma'lumotlar hozircha faqat shu brauzerda turadi.</p>
+                                    <div className="co-actions">
+                                        <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(card); notify('Kontakt nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kontaktni nusxalash</button>
+                                        <button className="btn primary" onClick={closeModal}>Tayyor</button>
+                                    </div>
+                                </div>
+                            );
+                        })()}
 
                         {modal === 'help' && (
                             <dl className="kv keys">
