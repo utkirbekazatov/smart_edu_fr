@@ -315,6 +315,15 @@ function AdminDashboard() {
     const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
     const acctRef = useRef(null);
+    const [coOpen, setCoOpen] = useState(false);
+    const coRef = useRef(null);
+    useEffect(() => {
+        if (!coOpen) return undefined;
+        const onDown = (e) => { if (coRef.current && !coRef.current.contains(e.target)) setCoOpen(false); };
+        document.addEventListener('mousedown', onDown);
+        document.addEventListener('touchstart', onDown);
+        return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); };
+    }, [coOpen]);
     const searchRef = useRef(null);
     // Tashqariga bosilsa yoki sahifa almashsa menyu yopiladi
     useEffect(() => {
@@ -420,7 +429,7 @@ function AdminDashboard() {
     }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -537,7 +546,7 @@ function AdminDashboard() {
     const today = `${nowD.getDate()}-${FULL[nowD.getMonth()].toLowerCase()}, ${nowD.getFullYear()}`;
     const current = MENU.find(m => m.id === page);
 
-    const go = (id, text = '') => { setAcctOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
+    const go = (id, text = '') => { setAcctOpen(false); setCoOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
     const closeModal = () => { setModal(null); setReturnTo(null); };
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
@@ -872,7 +881,7 @@ function AdminDashboard() {
                                         {[45, 60, 90, 120].map(m => <option key={m} value={m}>{m} daqiqa</option>)}
                                     </select>
                                 </label>
-                                <button type="button" className="btn ghost wide" onClick={() => setModal('company')}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
+                                <button type="button" className="btn ghost wide" onClick={() => setCoOpen(true)}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
                                 <p className="hint">Dars davomiyligi "Bugungi jadval"da dars qachon TUGAGAN deb belgilanishini aniqlaydi.</p>
                             </div>
                         </div>
@@ -976,6 +985,41 @@ function AdminDashboard() {
             </div></>);
     };
 
+                        const renderCompany = () => {
+                            const c = prefs.company;
+                            const setC = (k, v) => setPref('company', { ...prefs.company, [k]: v });
+                            const FIELDS = [['phone', 'Telefon', Phone, '+998 90 123 45 67'], ['email', 'Elektron pochta', Mail, 'info@markaz.uz'], ['address', 'Manzil', MapPin, 'Toshkent, ...'], ['website', 'Veb-sayt', Globe, 'https://...'], ['hours', 'Ish vaqti', Clock3, 'Du–Sha, 09:00–20:00'], ['telegram', 'Telegram', Send, '@markaz'], ];
+                            const card = [prefs.center, prefs.tagline, ...FIELDS.filter(([k]) => c[k]).map(([k, l]) => `${l}: ${c[k]}`)].join('\n');
+                            return (
+                                <div className="co-body">
+                                    <div className="co-hero">
+                                        <span className="co-logo big">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
+                                        <div className="co-names">
+                                            <input value={prefs.center} maxLength={24} onChange={e => setPref('center', e.target.value || 'SmartEdu')} placeholder="Kompaniya nomi" />
+                                            <input value={prefs.tagline} maxLength={40} onChange={e => setPref('tagline', e.target.value)} placeholder="Shior yoki yo'nalish" />
+                                        </div>
+                                    </div>
+                                    <div className="co-stats">
+                                        {[[GraduationCap, students.length, "O'quvchilar"], [Users, teachers.length, "O'qituvchilar"], [BookOpen, courses.length, 'Kurslar'], [Layers, groups.length, 'Guruhlar']].map(([Ic, n, l]) => (
+                                            <div key={l}><Ic size={16} /><b>{n}</b><span>{l}</span></div>
+                                        ))}
+                                    </div>
+                                    <div className="co-fields">
+                                        {FIELDS.map(([k, l, Ic, ph]) => (
+                                            <label key={k}><span><Ic size={13} /> {l}</span>
+                                                <input value={c[k]} onChange={e => setC(k, e.target.value)} placeholder={ph} /></label>
+                                        ))}
+                                        <label><span><Send size={13} /> Instagram</span><input value={c.instagram} onChange={e => setC('instagram', e.target.value)} placeholder="@markaz" /></label>
+                                    </div>
+                                    <p className="hint">O'zgarishlar avtomatik saqlanadi. Ma'lumotlar hozircha faqat shu brauzerda turadi.</p>
+                                    <div className="co-actions">
+                                        <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(card); notify('Kontakt nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kontaktni nusxalash</button>
+                                        <button className="btn primary" onClick={() => setCoOpen(false)}>Tayyor</button>
+                                    </div>
+                                </div>
+                            );
+                        };
+
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
@@ -1020,7 +1064,7 @@ function AdminDashboard() {
                         <div className="am-themes">{THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} />{t.label}</button>)}</div>
                         <div className="am-sep" />
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
-                        <button onClick={() => { setAcctOpen(false); setModal('company'); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
+                        <button onClick={() => { setAcctOpen(false); setCoOpen(true); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
                         <button onClick={() => go('profile')}><Lock size={15} /> Parolni o'zgartirish</button>
                         <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
                         <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
@@ -1065,10 +1109,13 @@ function AdminDashboard() {
                     <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
                         {(() => { const T = THEMES.find(t => t.id === theme); return <><T.icon size={15} />{T.label}</>; })()}
                     </button>
-                    <button className="profile company-chip" title="Kompaniya ma'lumotlari" onClick={() => { setAcctOpen(false); setModal('company'); }}>
+                    <div className="co-wrap" ref={coRef}>
+                        <button className="profile company-chip" title="Kompaniya ma'lumotlari" onClick={() => { setAcctOpen(false); setCoOpen(o => !o); }} aria-expanded={coOpen}>
                         <span className="co-logo">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
                         <div><b>{prefs.center}</b><span>Kompaniya</span></div><ChevronDown size={15} />
                     </button>
+                        {coOpen && <div className="co-pop">{renderCompany()}</div>}
+                    </div>
                 </header>
 
                 <main className="content">
@@ -1083,46 +1130,11 @@ function AdminDashboard() {
 
             {modal && (
                 <div className="modal-bg" onClick={closeModal}>
-                    <div className={`modal${modal === 'company' ? ' wide' : ''}`} onClick={e => e.stopPropagation()}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
-                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : modal === 'company' ? 'Kompaniya ma\'lumotlari' : 'Yangi guruh'}</h3>
+                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : 'Yangi guruh'}</h3>
                             <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
-
-                        {modal === 'company' && (() => {
-                            const c = prefs.company;
-                            const setC = (k, v) => setPref('company', { ...prefs.company, [k]: v });
-                            const FIELDS = [['phone', 'Telefon', Phone, '+998 90 123 45 67'], ['email', 'Elektron pochta', Mail, 'info@markaz.uz'], ['address', 'Manzil', MapPin, 'Toshkent, ...'], ['website', 'Veb-sayt', Globe, 'https://...'], ['hours', 'Ish vaqti', Clock3, 'Du–Sha, 09:00–20:00'], ['telegram', 'Telegram', Send, '@markaz'], ];
-                            const card = [prefs.center, prefs.tagline, ...FIELDS.filter(([k]) => c[k]).map(([k, l]) => `${l}: ${c[k]}`)].join('\n');
-                            return (
-                                <div className="co-body">
-                                    <div className="co-hero">
-                                        <span className="co-logo big">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
-                                        <div className="co-names">
-                                            <input value={prefs.center} maxLength={24} onChange={e => setPref('center', e.target.value || 'SmartEdu')} placeholder="Kompaniya nomi" />
-                                            <input value={prefs.tagline} maxLength={40} onChange={e => setPref('tagline', e.target.value)} placeholder="Shior yoki yo'nalish" />
-                                        </div>
-                                    </div>
-                                    <div className="co-stats">
-                                        {[[GraduationCap, students.length, "O'quvchilar"], [Users, teachers.length, "O'qituvchilar"], [BookOpen, courses.length, 'Kurslar'], [Layers, groups.length, 'Guruhlar']].map(([Ic, n, l]) => (
-                                            <div key={l}><Ic size={16} /><b>{n}</b><span>{l}</span></div>
-                                        ))}
-                                    </div>
-                                    <div className="co-fields">
-                                        {FIELDS.map(([k, l, Ic, ph]) => (
-                                            <label key={k}><span><Ic size={13} /> {l}</span>
-                                                <input value={c[k]} onChange={e => setC(k, e.target.value)} placeholder={ph} /></label>
-                                        ))}
-                                        <label><span><Send size={13} /> Instagram</span><input value={c.instagram} onChange={e => setC('instagram', e.target.value)} placeholder="@markaz" /></label>
-                                    </div>
-                                    <p className="hint">O'zgarishlar avtomatik saqlanadi. Ma'lumotlar hozircha faqat shu brauzerda turadi.</p>
-                                    <div className="co-actions">
-                                        <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(card); notify('Kontakt nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kontaktni nusxalash</button>
-                                        <button className="btn primary" onClick={closeModal}>Tayyor</button>
-                                    </div>
-                                </div>
-                            );
-                        })()}
 
                         {modal === 'help' && (
                             <dl className="kv keys">
