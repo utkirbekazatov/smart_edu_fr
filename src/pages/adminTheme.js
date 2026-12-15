@@ -493,4 +493,27 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .neo .acct-menu .am-themes svg{flex:none}
 .neo .am-head div{min-width:0}.neo .am-head span:not(.avatar){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .neo .main{overflow-x:hidden}
+
+/* Kompaniya chipi va oynasi */
+.neo .company-chip{display:flex;align-items:center;gap:10px;cursor:pointer;font:inherit;color:#94a3b8;text-align:left}
+.neo .company-chip:hover{border-color:rgba(56,189,248,.45)}
+.neo .company-chip div{display:grid}.neo .company-chip b{color:#f8fafc;font-size:13.5px}.neo .company-chip span:not(.co-logo){font-size:11.5px}
+.neo .co-logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#04141a;background:linear-gradient(135deg,#22d3ee,#6366f1);flex:none}
+.neo .co-logo.big{width:60px;height:60px;border-radius:16px;font-size:26px}
+.neo .modal.wide{width:min(640px,94vw);max-height:90vh;overflow:auto}
+.neo .co-body{display:grid;gap:16px;text-align:left}
+.neo .co-hero{display:flex;gap:14px;align-items:center}
+.neo .co-names{display:grid;gap:8px;flex:1;min-width:0}
+.neo .co-names input,.neo .co-fields input{width:100%;box-sizing:border-box;background:rgba(15,23,42,.6);border:1px solid rgba(255,255,255,.12);color:#f8fafc;border-radius:10px;padding:10px 12px;font:inherit}
+.neo .co-names input:first-child{font-weight:700;font-size:16px}
+.neo .co-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.neo .co-stats div{display:grid;gap:2px;justify-items:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 6px}
+.neo .co-stats svg{color:#38bdf8}.neo .co-stats b{font-size:20px;color:#f8fafc}.neo .co-stats span{font-size:11.5px;color:#94a3b8}
+.neo .co-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.neo .co-fields label{display:grid;gap:6px;font-size:12px;color:#94a3b8}.neo .co-fields label span{display:flex;align-items:center;gap:6px}
+.neo .co-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:640px){.neo .co-fields{grid-template-columns:1fr}.neo .co-stats{grid-template-columns:repeat(2,1fr)}.neo .company-chip div{display:none}}
+.shell.neo.day .company-chip b,.shell.neo.day .co-stats b{color:#0f172a}
+.shell.neo.day .co-names input,.shell.neo.day .co-fields input{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
+.shell.neo.day .co-stats div{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
 `;
