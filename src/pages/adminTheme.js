@@ -516,4 +516,20 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .shell.neo.day .company-chip b,.shell.neo.day .co-stats b{color:#0f172a}
 .shell.neo.day .co-names input,.shell.neo.day .co-fields input{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
 .shell.neo.day .co-stats div{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
+
+/* Kompaniya: chip ostida ochiladigan kichik panel */
+.neo .co-wrap{position:relative;z-index:30}
+.neo .co-pop{position:absolute;top:calc(100% + 10px);right:0;width:min(360px,92vw);max-height:78vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  background:rgba(14,20,36,.97);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:pgIn .2s ease both;text-align:left}
+.neo .co-pop .co-body{gap:12px}
+.neo .co-pop .co-logo.big{width:44px;height:44px;font-size:19px;border-radius:12px}
+.neo .co-pop .co-fields{grid-template-columns:1fr;gap:9px}
+.neo .co-pop .co-stats{gap:6px}.neo .co-pop .co-stats div{padding:8px 4px}.neo .co-pop .co-stats b{font-size:16px}.neo .co-pop .co-stats span{font-size:10.5px}
+.neo .co-pop .co-names input,.neo .co-pop .co-fields input{padding:8px 10px;font-size:13px}
+.neo .co-pop .hint{font-size:11px;margin:0}
+.neo .co-pop .co-actions .btn{padding:8px 12px;font-size:13px}
+.shell.neo.dark .co-pop{background:#171a20}.shell.neo.day .co-pop{background:rgba(255,255,255,.98);border-color:rgba(15,23,42,.12)}
+.shell.neo.cyber .co-pop{background:rgba(3,10,38,.97);border-color:rgba(34,229,255,.35);box-shadow:0 0 30px rgba(34,229,255,.2),0 24px 60px rgba(0,0,0,.6)}
+.neo .co-pop{width:min(440px,92vw)}.neo .co-pop .co-fields{grid-template-columns:1fr 1fr}
+@media(max-width:520px){.neo .co-pop .co-fields{grid-template-columns:1fr}}
 `;
