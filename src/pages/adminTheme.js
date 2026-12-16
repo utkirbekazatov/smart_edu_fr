@@ -1,6 +1,6 @@
 // Admin panel uchun yumshoq "Soft Dark Glass" mavzu. Faqat `.shell.neo` ichida ishlaydi.
 export const THEME_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Fraunces:wght@600;700&display=swap');
 
 body:has(.shell.neo){background-color:#070b14 !important;background-image:none !important}
 body:has(.shell.neo) #root{border-inline:none}
@@ -236,35 +236,26 @@ body:has(.shell.neo) #root{border-inline:none}
 @media(max-width:820px){.neo .theme-btn{font-size:0;padding:8px 10px;gap:0}.neo .profile div{display:none}}
 
 /* --- Kunduzgi mavzu --- */
-.shell.neo.day{
-  --grid:rgba(15,23,42,.1);--axis:#64748b;--dot:#fff;--strong:#0f172a;--muted:#64748b;--ink:#1e293b;
-  background:#eef2f9 !important;color:#1e293b;border-color:rgba(15,23,42,.1)
-}
-body:has(.shell.neo.day){background-color:#dfe5f0 !important}
-.shell.neo.day .sidebar{background:rgba(255,255,255,.7) !important;border-right-color:rgba(15,23,42,.08)}
-.shell.neo.day .topbar{background:rgba(255,255,255,.6) !important;border-bottom-color:rgba(15,23,42,.08)}
-.shell.neo.day .card{background:rgba(255,255,255,.72) !important;border-color:rgba(15,23,42,.08) !important;box-shadow:0 8px 28px rgba(15,23,42,.07)}
-.shell.neo.day .modal{background:rgba(255,255,255,.95)}
-.shell.neo.day .brand b,.shell.neo.day .page-head h1,.shell.neo.day .card-head h3,.shell.neo.day .stat-value,
-.shell.neo.day .acct b,.shell.neo.day .profile b,.shell.neo.day .sched time,.shell.neo.day .sched b,.shell.neo.day .mon b,
-.shell.neo.day .activity b,.shell.neo.day .rank b,.shell.neo.day .donut-legend b,.shell.neo.day td b,.shell.neo.day .person,
-.shell.neo.day .modal-head h3,.shell.neo.day .sidebar nav button.active{color:#0f172a}
-.shell.neo.day .sidebar nav button,.shell.neo.day .brand span,.shell.neo.day .page-head p,.shell.neo.day .stat-label,
-.shell.neo.day .legend,.shell.neo.day th,.shell.neo.day .muted,.shell.neo.day .acct,.shell.neo.day .profile,
-.shell.neo.day .sched div span,.shell.neo.day .mon span,.shell.neo.day .activity span,.shell.neo.day .rank div span{color:#64748b}
-.shell.neo.day td,.shell.neo.day .donut-legend li,.shell.neo.day .form label,.shell.neo.day .quick button{color:#1e293b}
-.shell.neo.day .sidebar nav button:hover{background:rgba(15,23,42,.05);color:#0f172a}
-.shell.neo.day .search,.shell.neo.day .date-pill,.shell.neo.day .sys-pill,.shell.neo.day .theme-btn,.shell.neo.day .profile,
-.shell.neo.day .acct,.shell.neo.day .tabs,.shell.neo.day .icon-btn,.shell.neo.day .chip{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1);color:#334155}
-.shell.neo.day .search input{color:#0f172a}
-.shell.neo.day .activity li,.shell.neo.day .sched li,.shell.neo.day .mon div,.shell.neo.day .quick button{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
-.shell.neo.day td,.shell.neo.day th{border-bottom-color:rgba(15,23,42,.08)}
-.shell.neo.day .form input,.shell.neo.day .form select{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
-.shell.neo.day .search-pop,.shell.neo.day .acct-menu{background:rgba(255,255,255,.97);border-color:rgba(15,23,42,.12)}
-.shell.neo.day .sp-item,.shell.neo.day .acct-menu button{color:#0f172a}
-.shell.neo.day .tabs button.on{background:rgba(56,189,248,.22);color:#0369a1}
-.shell.neo.day .avatar,.shell.neo.day .avatar.lg{color:#4338ca}
-.shell.neo.day .logout,.shell.neo.day .btn.ghost{color:#334155;background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.12)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* --- O'quvchilar sahifasi --- */
 .neo .head-actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -283,8 +274,8 @@ body:has(.shell.neo.day){background-color:#dfe5f0 !important}
 .neo .person{display:flex;align-items:center;gap:12px}
 .neo .pn{display:grid;text-align:left}.neo .pn small{font-size:11px;color:#64748b}
 @media(max-width:700px){.neo .mini-stats{grid-template-columns:1fr}}
-.shell.neo.day .mini-stats b{color:#0f172a}.shell.neo.day .seg{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1)}
-.shell.neo.day .seg button.on{color:#0369a1}.shell.neo.day .filter-bar{border-bottom-color:rgba(15,23,42,.08)}
+
+
 .neo .ms-ico.y{background:rgba(251,191,36,.14);color:#fbbf24}
 .neo .avatar.sq{border-radius:10px;font-size:12px;font-weight:700}
 .neo .mini-stats b{word-break:break-word}
@@ -305,8 +296,8 @@ body:has(.shell.neo.day){background-color:#dfe5f0 !important}
 .neo .kv dd.good{color:#34d399}.neo .kv dd.bad{color:#f87171}
 .neo .btn.wide{width:100%;margin-top:14px;justify-content:center;display:flex;align-items:center;gap:8px}
 .neo .seg.wide{display:grid;grid-template-columns:1fr 1fr}.neo .seg.wide button{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px}
-.shell.neo.day .kv div{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}.shell.neo.day .kv dd{color:#0f172a}
-.shell.neo.day .meter i{background:rgba(15,23,42,.1)}
+
+
 .neo .tag,.neo .stat-code{margin-left:auto}
 .neo .stat{position:relative}.neo .stat-code{position:absolute;top:14px;right:16px}
 .neo .mini-stats .card{position:relative}.neo .mini-stats .tag{position:absolute;top:12px;right:14px}
@@ -334,23 +325,21 @@ body:has(.shell.neo.day){background-color:#dfe5f0 !important}
 .shell.neo.cyber .sys-pill{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 
 /* ===== TUNGI (Dark) mavzu: sokin, tekis, neonsiz ===== */
-body:has(.shell.neo.dark){background-color:#07080a !important}
-.shell.neo.dark{background:#0e1014 !important;border-color:#23262e;box-shadow:0 20px 50px rgba(0,0,0,.5);--accent:#60a5fa}
-.shell.neo.dark .sidebar,.shell.neo.dark .topbar{background:#13161b !important;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#23262e}
-.shell.neo.dark .card{background:#171a20 !important;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#23262e !important;box-shadow:none}
-.shell.neo.dark .modal{background:#171a20;backdrop-filter:none}
-.shell.neo.dark .search,.shell.neo.dark .date-pill,.shell.neo.dark .sys-pill,.shell.neo.dark .theme-btn,.shell.neo.dark .profile,
-.shell.neo.dark .acct,.shell.neo.dark .tabs,.shell.neo.dark .seg,.shell.neo.dark .icon-btn,.shell.neo.dark .chip,.shell.neo.dark .kv div,
-.shell.neo.dark .sched li,.shell.neo.dark .mon div,.shell.neo.dark .activity li,.shell.neo.dark .quick button{background:#1c2027;border-color:#2a2e38}
-.shell.neo.dark .sidebar nav button.active{background:#222833;border-color:#2f3541;box-shadow:none;color:#f1f5f9}
-.shell.neo.dark .sidebar nav button.active svg,.shell.neo.dark .link,.shell.neo.dark .mon svg,.shell.neo.dark .date-pill svg{color:#60a5fa}
-.shell.neo.dark .btn.primary{background:#3b82f6;box-shadow:none}
-.shell.neo.dark .tabs button.on,.shell.neo.dark .seg button.on{background:#2a3446;color:#bfdbfe}
-.shell.neo.dark .form input,.shell.neo.dark .form select{background:#12151a;border-color:#2a2e38}
-.shell.neo.dark .search-pop,.shell.neo.dark .acct-menu{background:#171a20}
-.shell.neo.dark .stat.clickable:hover,.shell.neo.dark .quick button:hover{box-shadow:none;border-color:#3b4252}
-.shell.neo.dark .brand-logo{background:#222833;border-color:#2f3541;color:#93c5fd}
-.shell.neo.dark .rank em,.shell.neo.dark .count-chip{background:#222833;border-color:#2f3541;color:#93c5fd}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .neo .seg.three{display:grid;grid-template-columns:repeat(3,1fr)}
 .neo .stat-code{top:9px !important}.neo .stat .stat-top{padding-top:10px}
 .neo .stat-value{font-size:24px;word-break:keep-all}
@@ -466,7 +455,7 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .neo .acct-menu .am-themes button.on{border-color:#22e5ff;color:#67e8f9;background:rgba(34,229,255,.12)}
 .neo .am-sep{height:1px;background:rgba(255,255,255,.08);margin:6px 2px}
 .neo kbd{font-family:var(--mono,monospace);font-size:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-bottom-width:2px;border-radius:6px;padding:2px 8px;color:#f8fafc}
-.shell.neo.day .am-head b,.shell.neo.day kbd{color:#0f172a}.shell.neo.day .am-themes button{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.1)}
+
 
 /* Tizim sozlamalari */
 .neo .grid-2.one{grid-template-columns:1fr}
@@ -479,9 +468,9 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .neo .sw:checked{background:#22d3ee}.neo .sw:checked::after{transform:translateX(18px)}
 .neo .opt-sel{display:grid;gap:6px;margin-top:14px;font-size:13px;color:#cbd5e1;text-align:left}
 .neo .opt-sel select{background:rgba(15,23,42,.65);border:1px solid rgba(255,255,255,.12);color:#f8fafc;border-radius:10px;padding:10px 12px;font:inherit}
-.shell.neo.dark .opt{background:#1c2027;border-color:#2a2e38}
-.shell.neo.day .opt{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}.shell.neo.day .opt b{color:#0f172a}
-.shell.neo.day .sw{background:rgba(15,23,42,.18)}.shell.neo.day .opt-sel{color:#334155}.shell.neo.day .opt-sel select{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
+
+
+
 .neo.calm .page-anim,.neo.calm .page-anim *,.neo.calm .cy-sweep,.neo.calm .cy-hud *{animation:none !important}
 
 /* Hisob menyusi: gorizontal aylantirish yo'q */
@@ -513,9 +502,9 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .neo .co-fields label{display:grid;gap:6px;font-size:12px;color:#94a3b8}.neo .co-fields label span{display:flex;align-items:center;gap:6px}
 .neo .co-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:640px){.neo .co-fields{grid-template-columns:1fr}.neo .co-stats{grid-template-columns:repeat(2,1fr)}.neo .company-chip div{display:none}}
-.shell.neo.day .company-chip b,.shell.neo.day .co-stats b{color:#0f172a}
-.shell.neo.day .co-names input,.shell.neo.day .co-fields input{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
-.shell.neo.day .co-stats div{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
+
+
+
 
 /* Kompaniya: chip ostida ochiladigan kichik panel */
 .neo .co-wrap{position:relative;z-index:30}
@@ -528,8 +517,39 @@ body:has(.shell.neo.cyber){background-color:#010414 !important}
 .neo .co-pop .co-names input,.neo .co-pop .co-fields input{padding:8px 10px;font-size:13px}
 .neo .co-pop .hint{font-size:11px;margin:0}
 .neo .co-pop .co-actions .btn{padding:8px 12px;font-size:13px}
-.shell.neo.dark .co-pop{background:#171a20}.shell.neo.day .co-pop{background:rgba(255,255,255,.98);border-color:rgba(15,23,42,.12)}
+
 .shell.neo.cyber .co-pop{background:rgba(3,10,38,.97);border-color:rgba(34,229,255,.35);box-shadow:0 0 30px rgba(34,229,255,.2),0 24px 60px rgba(0,0,0,.6)}
 .neo .co-pop{width:min(440px,92vw)}.neo .co-pop .co-fields{grid-template-columns:1fr 1fr}
 @media(max-width:520px){.neo .co-pop .co-fields{grid-template-columns:1fr}}
+
+/* ===== Tungi va Kunduzgi mavzularni sayqallash ===== */
+.neo .form+.kv,.neo .form+dl{margin-top:14px}
+.neo .card .btn.wide{margin-top:14px}
+/* Kunduzgi */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Tungi */
+
+
+
+
+
+
+
 `;
