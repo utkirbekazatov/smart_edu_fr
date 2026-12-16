@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import axios from 'axios';
 import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
+import { THEMES_CSS } from './themeTokens';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
+    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -18,11 +20,25 @@ const MENU = [
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 
-const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
+const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
 const THEMES = [
-    { id: 'dark', label: 'Tungi', icon: Moon },
-    { id: 'light', label: 'Kunduzgi', icon: Sun },
-    { id: 'cyber', label: 'Kiber', icon: Zap },
+    { id: 'dark', label: 'Graphite', short: 'Tungi', tag: 'Sokin va chuqur qora', icon: Moon, hex: '#7c93ff', dot: ['#10131a', '#7c93ff'] },
+    { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
+    { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, hex: '#f5a524', dot: ['#000000', '#f5a524'] },
+    { id: 'aurora', label: 'Aurora', short: 'Aurora', tag: 'Oqib turuvchi shimol nuri', icon: Sparkles, hex: '#5eead4', dot: ['#101a34', '#5eead4'] },
+    { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
+    { id: 'cyber', label: 'Cyber', short: 'Kiber', tag: 'Neon HUD va harakatli fon', icon: Zap, hex: '#22e5ff', dot: ['#030a26', '#22e5ff'] },
+];
+const AUTO_THEME = { id: 'auto', label: 'Avto', short: 'Avto', tag: 'Qurilma mavzusiga mos', icon: Monitor, hex: '#7c93ff', dot: ['#0b0d11', '#f3f1ec'] };
+const ALL_THEMES = [AUTO_THEME, ...THEMES];
+const ACCENTS = [
+    { id: 'theme', label: 'Mavzu rangi' },
+    { id: 'blue', label: "Ko'k", hex: '#3b82f6', ink: '#ffffff' },
+    { id: 'violet', label: 'Binafsha', hex: '#8b5cf6', ink: '#ffffff' },
+    { id: 'emerald', label: 'Zumrad', hex: '#10b981', ink: '#04130d' },
+    { id: 'teal', label: 'Tirkuz', hex: '#14b8a6', ink: '#03201c' },
+    { id: 'rose', label: 'Atirgul', hex: '#f43f5e', ink: '#ffffff' },
+    { id: 'amber', label: 'Amber', hex: '#f59e0b', ink: '#1b1100' },
 ];
 const ORBS = [
     { x: 0.15, y: 0.2, ax: 0.35, ay: 0.3, sx: 0.55, sy: 0.42, ph: 0, size: 560, c: '34,211,238', a: 0.55 },
@@ -333,26 +349,53 @@ function AdminDashboard() {
         document.addEventListener('touchstart', onDown);
         return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); };
     }, [acctOpen]);
-    // "/" bosilsa qidiruvga o'tadi
-    useEffect(() => {
-        const onSlash = (e) => {
-            const tag = (e.target.tagName || '').toLowerCase();
-            if (e.key === '/' && !['input', 'textarea', 'select'].includes(tag)) { e.preventDefault(); searchRef.current?.focus(); }
-        };
-        window.addEventListener('keydown', onSlash);
-        return () => window.removeEventListener('keydown', onSlash);
-    }, []);
     const [apiMs, setApiMs] = useState(null);
     const [lastSync, setLastSync] = useState(null);
     const [nowTick, setNowTick] = useState(() => Date.now());
     const [theme, setTheme] = useState(() => {
-        try { const v = localStorage.getItem('admin_theme'); return THEMES.some(t => t.id === v) ? v : 'dark'; } catch { return 'dark'; }
+        try { const v = localStorage.getItem('admin_theme'); return ALL_THEMES.some(t => t.id === v) ? v : 'dark'; } catch { return 'dark'; }
     });
-    const applyTheme = (id) => {
-        setTheme(id);
-        try { localStorage.setItem('admin_theme', id); } catch { /* ignore */ }
+    const [preview, setPreview] = useState(null);
+    const [sysDark, setSysDark] = useState(() => { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch { return true; } });
+    useEffect(() => {
+        try {
+            const mq = window.matchMedia('(prefers-color-scheme: dark)');
+            const on = (e) => setSysDark(e.matches);
+            mq.addEventListener('change', on);
+            return () => mq.removeEventListener('change', on);
+        } catch { return undefined; }
+    }, []);
+    useEffect(() => { try { localStorage.setItem('admin_theme', theme); } catch { /* ignore */ } }, [theme]);
+    const resolved = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme;
+    const active = preview || resolved;
+    // Mavzuni almashtirish: brauzer qo'llasa — bosilgan joydan doira bo'lib yoyiladi
+    const applyTheme = (id, ev) => {
+        setPreview(null);
+        if (id === theme) return;
+        const run = () => flushSync(() => setTheme(id));
+        let reduce = false;
+        try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ }
+        if (!document.startViewTransition || reduce || !prefs.motion) { run(); return; }
+        const x = ev?.clientX ?? window.innerWidth / 2, y = ev?.clientY ?? window.innerHeight / 2;
+        const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const vt = document.startViewTransition(run);
+        vt.ready.then(() => document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+            { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
+        )).catch(() => {});
     };
-    const cycleTheme = () => applyTheme(THEMES[(THEMES.findIndex(t => t.id === theme) + 1) % THEMES.length].id);
+    const cycleTheme = (ev) => applyTheme(ALL_THEMES[(ALL_THEMES.findIndex(t => t.id === theme) + 1) % ALL_THEMES.length].id, ev);
+    // "/" bosilsa qidiruvga o'tadi
+    useEffect(() => {
+        const onSlash = (e) => {
+            const tag = (e.target.tagName || '').toLowerCase();
+            if (['input', 'textarea', 'select'].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
+            if (e.key === 't' || e.key === 'T') setTheme(cur => ALL_THEMES[(ALL_THEMES.findIndex(t => t.id === cur) + 1) % ALL_THEMES.length].id);
+        };
+        window.addEventListener('keydown', onSlash);
+        return () => window.removeEventListener('keydown', onSlash);
+    }, []);
     useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
 
     const [newUser, setNewUser] = useState({ name: '', username: '', password: '', role: 'student' });
@@ -364,7 +407,7 @@ function AdminDashboard() {
     const orbsBox = useRef(null);
     const orbRefs = useRef([]);
     useEffect(() => {
-        if (theme !== 'cyber') return undefined;
+        if (active !== 'cyber') return undefined;
         let frameId;
         const start = performance.now();
         const animate = (now) => {
@@ -385,9 +428,12 @@ function AdminDashboard() {
         };
         frameId = requestAnimationFrame(animate);
         return () => cancelAnimationFrame(frameId);
-    }, [theme, prefs.motion]);
+    }, [active, prefs.motion]);
 
-    PALETTE.splice(0, PALETTE.length, ...(theme === 'cyber' ? CYBER_PAL : SOFT_PAL));
+    const accentPick = ACCENTS.find(a => a.id === prefs.accent);
+    const accentOn = active !== 'cyber' && accentPick && accentPick.hex;
+    const accentHex = accentOn ? accentPick.hex : (THEMES.find(t => t.id === active)?.hex || '#7c93ff');
+    PALETTE.splice(0, PALETTE.length, ...(active === 'cyber' ? CYBER_PAL : [accentHex, ...SOFT_PAL.slice(1)]));
     const token = localStorage.getItem('token');
     const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
@@ -480,7 +526,7 @@ function AdminDashboard() {
             "Parol o'zgardi, qaytadan kiring", "Parolni o'zgartirib bo'lmadi");
         if (ok) { localStorage.clear(); setTimeout(() => window.location.replace('/login'), 1200); }
     };
-    const logout = () => { localStorage.clear(); window.location.replace('/'); };
+    const logout = () => { ['token', 'role', 'user'].forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } }); window.location.replace('/'); };
 
     const stats = useMemo(() => {
         const now = new Date();
@@ -937,6 +983,46 @@ function AdminDashboard() {
         const pwType = showPw ? 'text' : 'password';
         return (<>
             <PageHead title="Profil sozlamalari" sub="Hisob xavfsizligi, parol va ko'rinish" />
+            <div className="card" style={{ marginBottom: 20 }}>
+                <div className="card-head"><div><h3><Palette size={17} /> Ko'rinish</h3><small className="mono-sub">Mavzu, aksent rangi va zichlik</small></div></div>
+                <div className="tgal">
+                    {ALL_THEMES.map(t => (
+                        <button key={t.id} className={`tcard${theme === t.id ? ' on' : ''}`} onClick={(e) => applyTheme(t.id, e)}
+                            onMouseEnter={() => { try { if (window.matchMedia('(hover: hover)').matches && t.id !== 'auto') setPreview(t.id); } catch { /* ignore */ } }}
+                            onMouseLeave={() => setPreview(null)}>
+                            <div className={`tp th-${t.id}`}>
+                                {t.id === 'auto' ? <span className="au-dot"><Monitor size={22} /></span> : <>
+                                    <div className="s"><u /><u /><u /><u /></div>
+                                    <div className="m">
+                                        <div className="r"><i /><i /><i /></div>
+                                        <div className="c"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0,30 C15,28 20,12 35,16 S60,30 72,14 S92,8 100,6" fill="none" stroke="var(--t-accent)" strokeWidth="2.4" /><path d="M0,30 C15,28 20,12 35,16 S60,30 72,14 S92,8 100,6 V40 H0Z" fill="var(--t-accent)" opacity=".14" /></svg></div>
+                                    </div>
+                                </>}
+                            </div>
+                            <div className="tmeta"><b><t.icon size={14} />{t.label}</b><span>{t.tag}</span>{theme === t.id && <i className="tick"><Check size={13} /></i>}</div>
+                        </button>
+                    ))}
+                </div>
+                <p className="app-note">Kursorni kartaga olib borsangiz, mavzu vaqtincha ko'rinadi. Bossangiz saqlanadi. Klaviaturada <kbd>T</kbd> mavzuni almashtiradi.</p>
+                <div className="app-sec">
+                    <b>Aksent rangi</b>
+                    <div className="accent-row">
+                        {ACCENTS.map(a => (
+                            <button key={a.id} className={`swatch${a.id === 'theme' ? ' theme' : ''}${prefs.accent === a.id ? ' on' : ''}`} title={a.label} disabled={active === 'cyber'}
+                                style={a.hex ? { background: a.hex } : undefined} onClick={() => setPref('accent', a.id)}>{prefs.accent === a.id && a.hex && <Check size={15} />}</button>
+                        ))}
+                        {active === 'cyber' && <span className="app-note" style={{ margin: 0 }}>Kiber mavzu o'z rangida qoladi.</span>}
+                    </div>
+                </div>
+                <div className="app-sec">
+                    <b>Zichlik</b>
+                    <div className="seg" style={{ width: 'fit-content' }}>
+                        <button className={prefs.density !== 'compact' ? 'on' : ''} onClick={() => setPref('density', 'comfortable')}>Keng</button>
+                        <button className={prefs.density === 'compact' ? 'on' : ''} onClick={() => setPref('density', 'compact')}>Ixcham</button>
+                    </div>
+                </div>
+            </div>
+
             <div className="set-grid">
                 <div className="card">
                     <div className="card-head"><div><h3><Lock size={17} /> Parolni o'zgartirish</h3><small className="mono-sub">Kirish kalitini muntazam yangilab turing</small></div></div>
@@ -972,14 +1058,6 @@ function AdminDashboard() {
                             <div><dt>Server</dt><dd className={loadError ? 'bad' : 'good'}>{loadError ? 'Ulanmagan' : `Ulangan${apiMs !== null ? ` · ${apiMs} ms` : ''}`}</dd></div>
                         </dl>
                         <button className="btn ghost wide" onClick={logout}><LogOut size={15} /> Tizimdan chiqish</button>
-                    </div>
-
-                    <div className="card">
-                        <div className="card-head"><div><h3><Sun size={17} /> Ko'rinish</h3><small className="mono-sub">Interfeys mavzusi</small></div></div>
-                        <div className="seg wide three">
-                            {THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} /> {t.label}</button>)}
-                        </div>
-                        <p className="hint">Kiber — neon va grid uslubi, Tungi — sokin qora, Kunduzgi — yorug' mavzu.</p>
                     </div>
                 </div>
             </div></>);
@@ -1023,16 +1101,18 @@ function AdminDashboard() {
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
-        <div className={`shell neo ${theme === 'light' ? 'day' : theme}${prefs.motion ? '' : ' calm'}`} style={{ position: 'relative', overflow: 'hidden' }}>
+        <div className={`shell neo th-${active}${active === 'cyber' ? ' cyber' : ''}${prefs.motion ? '' : ' calm'}${prefs.density === 'compact' ? ' compact' : ''}`} style={{ position: 'relative', overflow: 'hidden', ...(accentOn ? { '--t-accent': accentPick.hex, '--t-ink': accentPick.ink } : {}) }}>
             <style>{THEME_CSS}</style>
             <style>{CSS}</style>
+            <style>{THEMES_CSS}</style>
             <style>{`
                 .shell.neo .main { background: transparent !important; position: relative; z-index: 2; }
                 .shell.neo:not(.cyber) .tag, .shell.neo:not(.cyber) .stat-code { display: none !important; }
             `}</style>
 
             {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
-            {theme === 'cyber' && prefs.motion && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
+            {active === 'aurora' && prefs.motion && <div className="au-bg" aria-hidden="true"><i className="au-blob b1" /><i className="au-blob b2" /><i className="au-blob b3" /></div>}
+            {active === 'cyber' && prefs.motion && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
                 {ORBS.map((o, i) => (
                     <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
                         style={{ width: o.size, height: o.size, background: `radial-gradient(circle, rgba(${o.c},${o.a}) 0%, rgba(${o.c},0) 68%)` }} />
@@ -1061,7 +1141,7 @@ function AdminDashboard() {
                         <div className="am-head"><span className="avatar lg">{initials(adminName)}</span>
                             <div><b>{adminName}</b><span>{loadError ? 'Server ulanmagan' : lastSync ? `Yangilangan: ${lastSync.toTimeString().slice(0, 5)}` : 'Administrator'}</span></div></div>
                         <div className="am-label">Mavzu</div>
-                        <div className="am-themes">{THEMES.map(t => <button key={t.id} className={theme === t.id ? 'on' : ''} onClick={() => applyTheme(t.id)}><t.icon size={14} />{t.label}</button>)}</div>
+                        <div className="am-dots">{ALL_THEMES.map(t => <button key={t.id} title={t.label} className={theme === t.id ? 'on' : ''} style={{ background: `linear-gradient(135deg, ${t.dot[0]} 50%, ${t.dot[1]} 50%)` }} onClick={(e) => applyTheme(t.id, e)} />)}</div>
                         <div className="am-sep" />
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
                         <button onClick={() => { setAcctOpen(false); setCoOpen(true); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
@@ -1107,7 +1187,7 @@ function AdminDashboard() {
                     </div>
                     <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'}</button>
                     <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
-                        {(() => { const T = THEMES.find(t => t.id === theme); return <><T.icon size={15} />{T.label}</>; })()}
+                        {(() => { const T = ALL_THEMES.find(t => t.id === theme) || THEMES[0]; return <><T.icon size={15} />{T.short}</>; })()}
                     </button>
                     <div className="co-wrap" ref={coRef}>
                         <button className="profile company-chip" title="Kompaniya ma'lumotlari" onClick={() => { setAcctOpen(false); setCoOpen(o => !o); }} aria-expanded={coOpen}>
@@ -1124,7 +1204,7 @@ function AdminDashboard() {
                             <button onClick={fetchData}>Qayta urinish</button></div>
                     )}
                     {loading ? <div className="loading"><div className="spinner" />Yuklanmoqda... (server uyg'onishi 1 daqiqagacha olishi mumkin)</div> : <div key={page} className="page-anim">{renderPage()}</div>}
-                    {!loading && theme === 'cyber' && prefs.motion && <div key={`sw-${page}`} className="cy-sweep" aria-hidden="true" />}
+                    {!loading && active === 'cyber' && prefs.motion && <div key={`sw-${page}`} className="cy-sweep" aria-hidden="true" />}
                 </main>
             </div>
 
@@ -1141,7 +1221,7 @@ function AdminDashboard() {
                                 <div><dt>Qidiruvga o'tish</dt><dd><kbd>/</kbd></dd></div>
                                 <div><dt>Qidiruvdan natijaga o'tish</dt><dd><kbd>Enter</kbd></dd></div>
                                 <div><dt>Oyna / qidiruv / menyuni yopish</dt><dd><kbd>Esc</kbd></dd></div>
-                                <div><dt>Mavzuni almashtirish</dt><dd>tepadagi tugma</dd></div>
+                                <div><dt>Mavzuni almashtirish</dt><dd><kbd>T</kbd></dd></div>
                             </dl>
                         )}
 
