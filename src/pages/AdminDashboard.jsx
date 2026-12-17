@@ -321,24 +321,24 @@ function MusicBg() {
         <div className="mu-bg" aria-hidden="true">
             <i className="mu-pulse" />
             <i className="mu-orb o1" /><i className="mu-orb o2" /><i className="mu-orb o3" />
-            <svg className="mu-clef" viewBox="0 0 220 480" fill="none">
+            <svg className="mu-clef" viewBox="0 0 100 250" fill="none">
                 <defs>
                     <linearGradient id="muG" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor="#22d3ee" /><stop offset=".35" stopColor="#8b5cf6" /><stop offset=".65" stopColor="#ff4fd8" /><stop offset="1" stopColor="#ffb347" />
+                        <stop offset="0" stopColor="#22d3ee" /><stop offset=".4" stopColor="#8b5cf6" /><stop offset=".7" stopColor="#ff4fd8" /><stop offset="1" stopColor="#ffb347" />
                     </linearGradient>
                 </defs>
-                <g stroke="url(#muG)" strokeLinecap="round" strokeLinejoin="round">
-                    <path strokeWidth="13" d="M112 408 C112 150 112 110 128 54 C138 22 112 12 100 40 C84 82 110 150 130 196 C150 242 160 292 128 316 C98 336 62 318 62 278 C62 238 108 224 130 248 C148 268 136 302 112 298" />
-                    <path strokeWidth="13" d="M112 408 C112 450 66 456 66 424" />
+                <g stroke="url(#muG)" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M50 62 C40 40 48 14 60 8 C72 14 76 40 62 66 C48 92 22 112 22 150 C22 182 76 190 80 154 C83 124 44 118 34 144 C28 164 50 172 56 156" />
+                    <path d="M50 62 L52 200 C52 232 30 240 28 222" />
                 </g>
-                <circle cx="112" cy="424" r="13" fill="url(#muG)" />
+                <circle cx="29" cy="222" r="6" fill="url(#muG)" />
             </svg>
-            <svg className="mu-phones" viewBox="0 0 240 220" fill="none">
-                <path d="M34 130 C34 40 206 40 206 130" stroke="url(#muG)" strokeWidth="12" strokeLinecap="round" />
-                <rect x="14" y="110" width="52" height="88" rx="22" fill="url(#muG)" opacity=".92" />
-                <rect x="174" y="110" width="52" height="88" rx="22" fill="url(#muG)" opacity=".92" />
-                <rect x="26" y="126" width="18" height="56" rx="9" fill="#12041f" opacity=".55" />
-                <rect x="196" y="126" width="18" height="56" rx="9" fill="#12041f" opacity=".55" />
+            <svg className="mu-phones" viewBox="0 0 240 200" fill="none">
+                <path d="M30 120 C30 20 210 20 210 120" stroke="url(#muG)" strokeWidth="10" strokeLinecap="round" />
+                <rect x="12" y="100" width="46" height="84" rx="20" fill="url(#muG)" />
+                <rect x="182" y="100" width="46" height="84" rx="20" fill="url(#muG)" />
+                <rect x="22" y="116" width="16" height="52" rx="8" fill="#12041f" opacity=".5" />
+                <rect x="202" y="116" width="16" height="52" rx="8" fill="#12041f" opacity=".5" />
             </svg>
             {notes.map(([x, d, sz], i) => (
                 <svg key={i} className="mu-note" viewBox="0 0 24 32" style={{ left: `${x}%`, width: sz, animationDelay: `${-d}s`, animationDuration: `${14 + (i % 4) * 3}s`, color: ['#ff4fd8', '#22d3ee', '#ffb347', '#a78bfa'][i % 4] }}>
