@@ -7,7 +7,7 @@ import { THEMES_CSS } from './themeTokens';
 import { readCachedCompany, cacheCompany, fetchCompany, saveCompany, inkFor, shrinkLogo } from './company';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
+    Search, Music, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -26,7 +26,7 @@ const THEMES = [
     { id: 'dark', label: 'Graphite', short: 'Tungi', tag: 'Sokin va chuqur qora', icon: Moon, group: 'work', hex: '#7c93ff', dot: ['#10131a', '#7c93ff'] },
     { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, group: 'work', hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
     { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, group: 'work', hex: '#f5a524', dot: ['#000000', '#f5a524'] },
-    { id: 'aurora', label: 'Aurora', short: 'Aurora', tag: 'Oqib turuvchi shimol nuri', icon: Sparkles, group: 'fun', hex: '#5eead4', dot: ['#101a34', '#5eead4'] },
+    { id: 'music', label: 'Musiqa', short: 'Musiqa', tag: 'Equalizer, bas urishi va neon', icon: Music, group: 'fun', hex: '#ff4fd8', dot: ['#12041f', '#ff4fd8'] },
     { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, group: 'fun', hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
     { id: 'doska', label: 'Doska', short: 'Doska', tag: 'Maktab doskasi ranglari', icon: BookOpen, group: 'work', hex: '#f2e8a0', dot: ['#1f3a30', '#f2e8a0'] },
     { id: 'custom', label: "O'zim tanlayman", short: 'RGB', tag: 'Fon va aksentni o\'zingiz belgilang', icon: Palette, group: 'work', hex: '#ff8a3d', dot: ['#1c2a3a', '#ff8a3d'] },
@@ -1214,7 +1214,7 @@ function AdminDashboard() {
             `}</style>
 
             {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
-            {active === 'aurora' && prefs.motion && <div className="au-bg" aria-hidden="true"><i className="au-blob b1" /><i className="au-blob b2" /><i className="au-blob b3" /></div>}
+            {active === 'music' && <div className="mu-bg" aria-hidden="true"><i className="mu-pulse" /><div className="mu-eq">{Array.from({ length: 56 }, (_, i) => <b key={i} style={{ '--d': `${(i * 137 % 100) / 100 * -1.6}s`, '--s': `${0.7 + (i * 53 % 70) / 100}s`, '--h': `${30 + (i * 29 % 60)}%` }} />)}</div></div>}
             {active === 'cyber' && prefs.motion && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
                 {ORBS.map((o, i) => (
                     <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
