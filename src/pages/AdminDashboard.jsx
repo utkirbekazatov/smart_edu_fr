@@ -81,7 +81,15 @@ function parseDays(str = '') {
     if (s.includes('har')) return [0, 1, 2, 3, 4, 5, 6];
     if (s.includes('toq')) return DAY_SETS.toq;
     if (s.includes('juft')) return DAY_SETS.juft;
-    return [];
+    const names = { du: 1, dush: 1, se: 2, sesh: 2, ch: 3, chor: 3, pa: 4, pay: 4, ju: 5, jum: 5, sh: 6, shan: 6 };
+    const set = new Set();
+    s.split(/[^a-z']+/).forEach(w => {
+        if (!w) return;
+        if (names[w]) { set.add(names[w]); return; }
+        const k = Object.keys(names).find(x => x.length >= 3 && w.startsWith(x));
+        if (k) set.add(names[k]);
+    });
+    return [...set];
 }
 const toMin = (t) => { const [h, m] = String(t || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); };
 
