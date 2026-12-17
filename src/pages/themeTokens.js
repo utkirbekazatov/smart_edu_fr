@@ -112,11 +112,20 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .mu-pulse{position:absolute;left:50%;bottom:-30vh;width:90vw;height:90vw;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,79,216,.28),rgba(124,58,237,.14) 40%,transparent 68%);animation:muPulse 1s ease-in-out infinite}
 .mu-eq{position:absolute;left:0;right:0;bottom:0;height:46vh;display:flex;align-items:flex-end;gap:5px;padding:0 10px;opacity:.5;-webkit-mask-image:linear-gradient(to top,#000 20%,transparent);mask-image:linear-gradient(to top,#000 20%,transparent)}
 .mu-eq b{flex:1;height:var(--h);border-radius:6px 6px 0 0;background:linear-gradient(to top,#ff4fd8,#8b5cf6 60%,#22d3ee);transform-origin:bottom;animation:muBar var(--s) ease-in-out var(--d) infinite alternate}
+.mu-clef{position:absolute;right:3vw;top:7vh;height:78vh;width:auto;opacity:.5;filter:drop-shadow(0 0 22px rgba(255,79,216,.55));animation:muFloat 9s ease-in-out infinite alternate}
+.mu-phones{position:absolute;left:-2vw;bottom:5vh;width:min(32vw,380px);opacity:.28;transform:rotate(-12deg);filter:drop-shadow(0 0 26px rgba(139,92,246,.6));animation:muThump 1s ease-in-out infinite}
+.mu-orb{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,255,255,0) 70%);animation:muTw 3.6s ease-in-out infinite}
+.mu-orb.o1{width:70px;height:70px;left:34vw;top:30vh}.mu-orb.o2{width:44px;height:44px;right:24vw;top:58vh;animation-delay:-1.4s}.mu-orb.o3{width:90px;height:90px;right:9vw;bottom:12vh;background:radial-gradient(circle,#ffe27a,rgba(255,200,60,0) 70%);animation-delay:-2.2s}
+.mu-note{position:absolute;bottom:-40px;height:auto;opacity:0;filter:drop-shadow(0 0 8px currentColor);animation:muRise 16s linear infinite}
+@keyframes muRise{0%{transform:translateY(0) rotate(-10deg);opacity:0}12%{opacity:.8}85%{opacity:.7}100%{transform:translateY(-105vh) rotate(14deg);opacity:0}}
+@keyframes muFloat{0%{transform:translateY(0) rotate(-2deg)}100%{transform:translateY(-14px) rotate(2deg)}}
+@keyframes muThump{0%,100%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(-12deg) scale(1.05)}}
+@keyframes muTw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.95;transform:scale(1.15)}}
 @keyframes muBar{0%{transform:scaleY(.12)}100%{transform:scaleY(1)}}
 @keyframes muPulse{0%,100%{transform:translateX(-50%) scale(1);opacity:.75}50%{transform:translateX(-50%) scale(1.07);opacity:1}}
 @keyframes muBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.1);box-shadow:0 0 18px rgba(255,79,216,.6)}}
-.neo.calm .mu-eq b,.neo.calm .mu-pulse,.neo.calm .brand-logo{animation:none !important}
-@media (max-width:700px){.mu-eq b:nth-child(2n){display:none}}
+.neo.calm .mu-eq b,.neo.calm .mu-pulse,.neo.calm .brand-logo,.neo.calm .mu-clef,.neo.calm .mu-phones,.neo.calm .mu-orb{animation:none !important}.neo.calm .mu-note{display:none}
+@media (max-width:700px){.mu-eq b:nth-child(2n){display:none}.mu-clef{opacity:.3;right:-8vw}.mu-phones{display:none}}
 
 /* Zichlik */
 .neo.compact td,.neo.compact th{padding-top:8px !important;padding-bottom:8px !important}
