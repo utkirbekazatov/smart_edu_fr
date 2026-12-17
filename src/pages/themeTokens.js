@@ -151,4 +151,21 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .app-note{font-size:12px;color:var(--t-text2);margin-top:10px}
 .app-sec{display:grid;gap:10px;margin-top:20px}
 .app-sec>b{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--t-text3)}
+
+.brand-logo img,.co-logo img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.co-logo.up{cursor:pointer;position:relative;overflow:hidden}
+.co-logo.up:hover::after{content:'Yuklash';position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:grid;place-items:center;font-weight:600}
+.co-sec{display:grid;gap:8px}.co-sec>b{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--t-text3)}
+.brand-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.brand-row .swatch{width:28px;height:28px}
+.swatch.custom{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+.swatch.custom input{position:absolute;inset:-6px;opacity:0;cursor:pointer;width:44px;height:44px}
+.co-two{display:grid;gap:10px}
+.co-two label{display:grid;gap:6px;font-size:12px;color:var(--t-text2)}
+.co-two select{width:100%;box-sizing:border-box;background:var(--t-bg);border:1px solid var(--t-line2);color:var(--t-text);border-radius:12px;padding:9px 10px;font:inherit;font-size:13px}
+.co-two label.chk{display:flex;align-items:center;gap:10px;color:var(--t-text);font-size:13px}
+.tgroup{margin-top:16px}.tgroup:first-of-type{margin-top:6px}
+.tgroup-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tgroup-head b{font-size:14px;color:var(--t-text)}.tgroup-head span{font-size:12px;color:var(--t-text2)}
+.fun-badge{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,#ff4d6d,#8b5cf6);color:#fff}
 `;
