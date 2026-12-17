@@ -1036,63 +1036,7 @@ function AdminDashboard() {
         const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
         const pwType = showPw ? 'text' : 'password';
         return (<>
-            <PageHead title="Profil sozlamalari" sub="Hisob xavfsizligi, parol va ko'rinish" />
-            <div className="card" style={{ marginBottom: 20 }}>
-                <div className="card-head"><div><h3><Palette size={17} /> Ko'rinish</h3><small className="mono-sub">Mavzu, aksent rangi va zichlik</small></div></div>
-                {[['work', 'Oddiy mavzular', "Faqat ranglar o'zgaradi — harakat va shrift o'zgarmaydi"], ['fun', 'Pro mavzular', "Rang, harakat va shrift — butunlay boshqacha uslub"]].map(([g, title, sub]) => {
-                    const list = allowedThemes.filter(t => t.group === g);
-                    if (!list.length) return null;
-                    return (
-                        <div key={g} className="tgroup">
-                            <div className="tgroup-head"><b>{title}</b><span>{sub}</span>{g === 'fun' && <em className="fun-badge">Pro</em>}</div>
-                            <div className="tgal">
-                                {list.map(t => (
-                        <button key={t.id} className={`tcard${themeId === t.id ? ' on' : ''}`} onClick={(e) => applyTheme(t.id, e)}
-                            onMouseEnter={() => { try { if (window.matchMedia('(hover: hover)').matches && t.id !== 'auto') setPreview(t.id); } catch { /* ignore */ } }}
-                            onMouseLeave={() => setPreview(null)}>
-                            <div className={`tp th-${t.id}`} style={t.id === 'custom' ? customVars(prefs.customBg, prefs.customAccent) : undefined}>
-                                {t.id === 'auto' ? <span className="au-dot"><Monitor size={22} /></span> : <>
-                                    <div className="s"><u /><u /><u /><u /></div>
-                                    <div className="m">
-                                        <div className="r"><i /><i /><i /></div>
-                                        <div className="c"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0,30 C15,28 20,12 35,16 S60,30 72,14 S92,8 100,6" fill="none" stroke="var(--t-accent)" strokeWidth="2.4" /><path d="M0,30 C15,28 20,12 35,16 S60,30 72,14 S92,8 100,6 V40 H0Z" fill="var(--t-accent)" opacity=".14" /></svg></div>
-                                    </div>
-                                </>}
-                            </div>
-                            <div className="tmeta"><b><t.icon size={14} />{t.label}</b><span>{t.tag}</span>{themeId === t.id && <i className="tick"><Check size={13} /></i>}</div>
-                        </button>
-                    ))}
-                            </div>
-                            {g === 'work' && themeId === 'custom' && (
-                                <div className="rgb-row">
-                                    <label>Fon rangi<input type="color" value={prefs.customBg} onChange={e => setPref('customBg', e.target.value)} /><code>{prefs.customBg}</code></label>
-                                    <label>Aksent rangi<input type="color" value={prefs.customAccent} onChange={e => setPref('customAccent', e.target.value)} /><code>{prefs.customAccent}</code></label>
-                                    <span>Matn va kartalar rangi fonga qarab o'zi moslashadi.</span>
-                                </div>
-                            )}
-                        </div>
-                    );
-                })}
-                <p className="app-note">Kursorni kartaga olib borsangiz, mavzu vaqtincha ko'rinadi. Bossangiz saqlanadi. Klaviaturada <kbd>T</kbd> mavzuni almashtiradi.</p>
-                <div className="app-sec">
-                    <b>Aksent rangi {brandHex && prefs.accent === 'theme' ? '(kompaniya rangi)' : ''}</b>
-                    <div className="accent-row">
-                        {ACCENTS.map(a => (
-                            <button key={a.id} className={`swatch${a.id === 'theme' ? ' theme' : ''}${prefs.accent === a.id ? ' on' : ''}`} title={a.label} disabled={active === 'cyber'}
-                                style={a.hex ? { background: a.hex } : undefined} onClick={() => setPref('accent', a.id)}>{prefs.accent === a.id && a.hex && <Check size={15} />}</button>
-                        ))}
-                        {active === 'cyber' && <span className="app-note" style={{ margin: 0 }}>Kiber mavzu o'z rangida qoladi.</span>}
-                    </div>
-                </div>
-                <div className="app-sec">
-                    <b>Zichlik</b>
-                    <div className="seg" style={{ width: 'fit-content' }}>
-                        <button className={prefs.density !== 'compact' ? 'on' : ''} onClick={() => setPref('density', 'comfortable')}>Keng</button>
-                        <button className={prefs.density === 'compact' ? 'on' : ''} onClick={() => setPref('density', 'compact')}>Ixcham</button>
-                    </div>
-                </div>
-            </div>
-
+            <PageHead title="Profil sozlamalari" sub="Hisob xavfsizligi va parol" />
             <div className="set-grid">
                 <div className="card">
                     <div className="card-head"><div><h3><Lock size={17} /> Parolni o'zgartirish</h3><small className="mono-sub">Kirish kalitini muntazam yangilab turing</small></div></div>
@@ -1200,6 +1144,63 @@ function AdminDashboard() {
         );
     };
 
+    const renderThemes = () => (
+            <div className="th-body">
+                {[['work', 'Oddiy mavzular', "Faqat ranglar o'zgaradi — harakat va shrift o'zgarmaydi"], ['fun', 'Pro mavzular', "Rang, harakat va shrift — butunlay boshqacha uslub"]].map(([g, title, sub]) => {
+                    const list = allowedThemes.filter(t => t.group === g);
+                    if (!list.length) return null;
+                    return (
+                        <div key={g} className="tgroup">
+                            <div className="tgroup-head"><b>{title}</b><span>{sub}</span>{g === 'fun' && <em className="fun-badge">Pro</em>}</div>
+                            <div className="tgal">
+                                {list.map(t => (
+                        <button key={t.id} className={`tcard${themeId === t.id ? ' on' : ''}`} onClick={(e) => applyTheme(t.id, e)}
+                            onMouseEnter={() => { try { if (window.matchMedia('(hover: hover)').matches && t.id !== 'auto') setPreview(t.id); } catch { /* ignore */ } }}
+                            onMouseLeave={() => setPreview(null)}>
+                            <div className={`tp th-${t.id}`} style={t.id === 'custom' ? customVars(prefs.customBg, prefs.customAccent) : undefined}>
+                                {t.id === 'auto' ? <span className="au-dot"><Monitor size={22} /></span> : <>
+                                    <div className="s"><u /><u /><u /><u /></div>
+                                    <div className="m">
+                                        <div className="r"><i /><i /><i /></div>
+                                        <div className="c"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0,30 C15,28 20,12 35,16 S60,30 72,14 S92,8 100,6" fill="none" stroke="var(--t-accent)" strokeWidth="2.4" /><path d="M0,30 C15,28 20,12 35,16 S60,30 72,14 S92,8 100,6 V40 H0Z" fill="var(--t-accent)" opacity=".14" /></svg></div>
+                                    </div>
+                                </>}
+                            </div>
+                            <div className="tmeta"><b><t.icon size={14} />{t.label}</b><span>{t.tag}</span>{themeId === t.id && <i className="tick"><Check size={13} /></i>}</div>
+                        </button>
+                    ))}
+                            </div>
+                            {g === 'work' && themeId === 'custom' && (
+                                <div className="rgb-row">
+                                    <label>Fon rangi<input type="color" value={prefs.customBg} onChange={e => setPref('customBg', e.target.value)} /><code>{prefs.customBg}</code></label>
+                                    <label>Aksent rangi<input type="color" value={prefs.customAccent} onChange={e => setPref('customAccent', e.target.value)} /><code>{prefs.customAccent}</code></label>
+                                    <span>Matn va kartalar rangi fonga qarab o'zi moslashadi.</span>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+                <p className="app-note">Kursorni kartaga olib borsangiz, mavzu vaqtincha ko'rinadi. Bossangiz saqlanadi. Klaviaturada <kbd>T</kbd> mavzuni almashtiradi.</p>
+                <div className="app-sec">
+                    <b>Aksent rangi {brandHex && prefs.accent === 'theme' ? '(kompaniya rangi)' : ''}</b>
+                    <div className="accent-row">
+                        {ACCENTS.map(a => (
+                            <button key={a.id} className={`swatch${a.id === 'theme' ? ' theme' : ''}${prefs.accent === a.id ? ' on' : ''}`} title={a.label} disabled={active === 'cyber'}
+                                style={a.hex ? { background: a.hex } : undefined} onClick={() => setPref('accent', a.id)}>{prefs.accent === a.id && a.hex && <Check size={15} />}</button>
+                        ))}
+                        {active === 'cyber' && <span className="app-note" style={{ margin: 0 }}>Kiber mavzu o'z rangida qoladi.</span>}
+                    </div>
+                </div>
+                <div className="app-sec">
+                    <b>Zichlik</b>
+                    <div className="seg" style={{ width: 'fit-content' }}>
+                        <button className={prefs.density !== 'compact' ? 'on' : ''} onClick={() => setPref('density', 'comfortable')}>Keng</button>
+                        <button className={prefs.density === 'compact' ? 'on' : ''} onClick={() => setPref('density', 'compact')}>Ixcham</button>
+                    </div>
+                </div>
+                        </div>
+    );
+
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
@@ -1244,6 +1245,7 @@ function AdminDashboard() {
                             <div><b>{adminName}</b><span>{loadError ? 'Server ulanmagan' : lastSync ? `Yangilangan: ${lastSync.toTimeString().slice(0, 5)}` : 'Administrator'}</span></div></div>
                         <div className="am-label">Mavzu</div>
                         <div className="am-dots">{ALL_THEMES.map(t => <button key={t.id} title={t.label} className={themeId === t.id ? 'on' : ''} style={{ background: `linear-gradient(135deg, ${t.dot[0]} 50%, ${t.dot[1]} 50%)` }} onClick={(e) => applyTheme(t.id, e)} />)}</div>
+                        <button className="am-more" onClick={() => { setAcctOpen(false); setModal('themes'); }}><Palette size={14} /> Barcha mavzular va ranglar…</button>
                         <div className="am-sep" />
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
                         <button onClick={() => { setAcctOpen(false); setCoOpen(true); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
@@ -1311,12 +1313,14 @@ function AdminDashboard() {
             </div>
 
             {modal && (
-                <div className="modal-bg" onClick={closeModal}>
-                    <div className="modal" onClick={e => e.stopPropagation()}>
+                <div className={`modal-bg${modal === 'themes' ? ' themes-bg' : ''}`} onClick={closeModal}>
+                    <div className={`modal${modal === 'themes' ? ' themes-modal' : ''}`} onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
-                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : 'Yangi guruh'}</h3>
+                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : modal === 'themes' ? 'Mavzular' : 'Yangi guruh'}</h3>
                             <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
+
+                        {modal === 'themes' && renderThemes()}
 
                         {modal === 'help' && (
                             <dl className="kv keys">
