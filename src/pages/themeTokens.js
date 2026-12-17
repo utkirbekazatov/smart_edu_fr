@@ -7,6 +7,8 @@ export const THEMES_CSS = `
 /* ---------- Tokenlar ---------- */
 .th-dark{--t-bg:#0b0d11;--t-glow:rgba(110,130,255,.13);--t-side:#10131a;--t-surf:#151921;--t-surf2:#1b202a;--t-hover:#222937;--t-line:rgba(255,255,255,.07);--t-line2:rgba(255,255,255,.13);--t-text:#f2f4f8;--t-text2:#98a2b3;--t-text3:#6b7586;--t-accent:#7c93ff;--t-ink:#0b1020;--t-good:#4ade80;--t-warn:#fbbf24;--t-bad:#f87171;--t-shadow:0 1px 0 rgba(255,255,255,.045) inset,0 12px 32px rgba(0,0,0,.38);--t-blur:0px}
 .th-light{--t-bg:#f3f1ec;--t-glow:rgba(99,102,241,.09);--t-side:#fbfaf7;--t-surf:#ffffff;--t-surf2:#f6f5f1;--t-hover:#eeece5;--t-line:rgba(28,25,23,.08);--t-line2:rgba(28,25,23,.15);--t-text:#15171c;--t-text2:#5b6270;--t-text3:#8b919d;--t-accent:#4f46e5;--t-ink:#ffffff;--t-good:#15803d;--t-warn:#b45309;--t-bad:#dc2626;--t-shadow:0 1px 2px rgba(28,25,23,.05),0 10px 28px rgba(28,25,23,.07);--t-blur:0px}
+.th-doska{--t-bg:#1b3329;--t-glow:rgba(242,232,160,.05);--t-side:#162a21;--t-surf:#22403a;--t-surf2:#2a4a43;--t-hover:#32564d;--t-line:rgba(242,232,160,.14);--t-line2:rgba(242,232,160,.26);--t-text:#f4f1de;--t-text2:#c4cfb4;--t-text3:#93a592;--t-accent:#f2e8a0;--t-ink:#1b3329;--t-good:#9be3a8;--t-warn:#ffd479;--t-bad:#ff9d8f;--t-shadow:none;--t-blur:0px}
+.th-custom{--t-bg:#1c2a3a;--t-glow:transparent;--t-side:#16212e;--t-surf:#243446;--t-surf2:#2b3d51;--t-hover:#33475d;--t-line:rgba(255,255,255,.09);--t-line2:rgba(255,255,255,.17);--t-text:#f1f4f9;--t-text2:#a9b3c4;--t-text3:#78839a;--t-accent:#ff8a3d;--t-ink:#10131a;--t-good:#4ade80;--t-warn:#fbbf24;--t-bad:#fb7185;--t-shadow:none;--t-blur:0px}
 .th-midnight{--t-bg:#000000;--t-glow:rgba(245,165,36,.07);--t-side:#050506;--t-surf:#0b0b0e;--t-surf2:#121216;--t-hover:#1a1a20;--t-line:rgba(255,255,255,.08);--t-line2:rgba(255,255,255,.15);--t-text:#fafafa;--t-text2:#a1a1aa;--t-text3:#71717a;--t-accent:#f5a524;--t-ink:#1b1100;--t-good:#4ade80;--t-warn:#fbbf24;--t-bad:#fb7185;--t-shadow:0 0 0 1px rgba(255,255,255,.02) inset;--t-blur:0px}
 .th-aurora{--t-bg:#070b16;--t-glow:rgba(94,234,212,.10);--t-side:rgba(9,14,30,.72);--t-surf:rgba(17,26,50,.58);--t-surf2:rgba(26,38,70,.55);--t-hover:rgba(38,52,92,.62);--t-line:rgba(180,205,255,.11);--t-line2:rgba(180,205,255,.2);--t-text:#eef3ff;--t-text2:#9fb2d6;--t-text3:#6f84ad;--t-accent:#5eead4;--t-ink:#03221d;--t-good:#5eead4;--t-warn:#fcd34d;--t-bad:#fda4af;--t-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 14px 40px rgba(0,0,0,.35);--t-blur:18px}
 .th-paper{--t-bg:#ece3d1;--t-glow:rgba(184,71,15,.06);--t-side:#f5eedf;--t-surf:#fbf7ee;--t-surf2:#f2ebdb;--t-hover:#e9dfca;--t-line:rgba(70,50,20,.12);--t-line2:rgba(70,50,20,.22);--t-text:#2a2016;--t-text2:#74654d;--t-text3:#9a8b72;--t-accent:#b8470f;--t-ink:#ffffff;--t-good:#2f7d4f;--t-warn:#a65f00;--t-bad:#b4261e;--t-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 8px 22px rgba(70,50,20,.1);--t-blur:0px}
@@ -14,6 +16,7 @@ export const THEMES_CSS = `
 
 body:has(.th-dark){background-color:#050608 !important}
 body:has(.th-light){background-color:#dedbd3 !important}
+body:has(.th-doska){background-color:#142619 !important}
 body:has(.th-midnight){background-color:#000 !important}
 body:has(.th-aurora){background-color:#03060d !important}
 body:has(.th-paper){background-color:#d9ceb8 !important}
@@ -168,4 +171,8 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .tgroup-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .tgroup-head b{font-size:14px;color:var(--t-text)}.tgroup-head span{font-size:12px;color:var(--t-text2)}
 .fun-badge{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,#ff4d6d,#8b5cf6);color:#fff}
+.rgb-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:12px;padding:12px 14px;border:1px dashed var(--t-line2);border-radius:14px}
+.rgb-row label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t-text2)}
+.rgb-row input[type=color]{width:34px;height:34px;border:1px solid var(--t-line2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.rgb-row code{font-size:11.5px;color:var(--t-text3)}.rgb-row>span{font-size:11.5px;color:var(--t-text3)}
 `;
