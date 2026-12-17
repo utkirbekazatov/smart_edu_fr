@@ -27,7 +27,7 @@ const THEMES = [
     { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, group: 'work', hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
     { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, group: 'work', hex: '#f5a524', dot: ['#000000', '#f5a524'] },
     { id: 'music', label: 'Musiqa', short: 'Musiqa', tag: 'Equalizer, bas urishi va neon', icon: Music, group: 'fun', hex: '#ff4fd8', dot: ['#12041f', '#ff4fd8'] },
-    { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, group: 'fun', hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
+    { id: 'daftar', label: 'Daftar', short: 'Daftar', tag: 'Katakli daftar, qo\'lyozma, qalam izlari', icon: BookOpen, group: 'fun', hex: '#2f54d6', dot: ['#fffef8', '#2f54d6'] },
     { id: 'doska', label: 'Doska', short: 'Doska', tag: 'Maktab doskasi ranglari', icon: BookOpen, group: 'work', hex: '#f2e8a0', dot: ['#1f3a30', '#f2e8a0'] },
     { id: 'custom', label: "O'zim tanlayman", short: 'RGB', tag: 'Fon va aksentni o\'zingiz belgilang', icon: Palette, group: 'work', hex: '#ff8a3d', dot: ['#1c2a3a', '#ff8a3d'] },
     { id: 'cyber', label: 'Cyber', short: 'Kiber', tag: 'Neon HUD va harakatli fon', icon: Zap, group: 'fun', hex: '#22e5ff', dot: ['#030a26', '#22e5ff'] },
@@ -346,6 +346,24 @@ function MusicBg() {
                 </svg>
             ))}
             <div className="mu-eq">{Array.from({ length: 56 }, (_, i) => <b key={i} style={{ '--d': `${(i * 137 % 100) / 100 * -1.6}s`, '--s': `${0.7 + (i * 53 % 70) / 100}s`, '--h': `${30 + (i * 29 % 60)}%` }} />)}</div>
+        </div>
+    );
+}
+
+// Daftar mavzusi orqa foni: chetdagi yozuvlar (doodle), uchib o'tuvchi qog'oz samolyot, qalam
+function DaftarBg() {
+    const notes = [['a² + b² = c²', 6, 78, -6], ['5 ✓', 74, 86, 5], ['E = mc²', 88, 22, 4], ['Ajoyib!', 60, 92, -4], ['2 × 2 = 4', 18, 88, 3], ['★', 94, 60, 8], ['A+', 42, 94, -3]];
+    return (
+        <div className="df-bg" aria-hidden="true">
+            {notes.map(([t, x, y, r], i) => <span key={i} className="df-doodle" style={{ left: `${x}%`, top: `${y}%`, '--r': `${r}deg`, animationDelay: `${-i * 1.3}s`, color: i % 2 ? '#d6403f' : '#2f54d6' }}>{t}</span>)}
+            <svg className="df-plane" viewBox="0 0 64 40" fill="none" stroke="#2f54d6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M2 18 L62 2 L40 38 L30 24 Z" fill="#fffef8" /><path d="M30 24 L62 2" /><path d="M30 24 L28 34 L36 28" />
+            </svg>
+            <svg className="df-pencil" viewBox="0 0 120 24" fill="none">
+                <path d="M2 12 L22 2 H104 V22 H22 Z" fill="#f4c542" stroke="#2f54d6" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M2 12 L22 2 V22 Z" fill="#f2dcb3" stroke="#2f54d6" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M2 12 L9 8.5 V15.5 Z" fill="#2f54d6" /><rect x="104" y="2" width="14" height="20" rx="3" fill="#ef7f8b" stroke="#2f54d6" strokeWidth="2" />
+            </svg>
         </div>
     );
 }
@@ -1251,6 +1269,7 @@ function AdminDashboard() {
 
             {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
             {active === 'music' && <MusicBg />}
+            {active === 'daftar' && <DaftarBg />}
             {active === 'cyber' && prefs.motion && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
                 {ORBS.map((o, i) => (
                     <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
