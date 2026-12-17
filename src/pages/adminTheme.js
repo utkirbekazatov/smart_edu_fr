@@ -1,6 +1,6 @@
 // Admin panel uchun yumshoq "Soft Dark Glass" mavzu. Faqat `.shell.neo` ichida ishlaydi.
 export const THEME_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Fraunces:wght@600;700&family=Syne:wght@700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Fraunces:wght@600;700&family=Syne:wght@700;800&family=Caveat:wght@600;700&display=swap');
 
 body:has(.shell.neo){background-color:#070b14 !important;background-image:none !important}
 body:has(.shell.neo) #root{border-inline:none}
