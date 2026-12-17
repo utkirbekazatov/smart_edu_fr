@@ -175,4 +175,8 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .rgb-row label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t-text2)}
 .rgb-row input[type=color]{width:34px;height:34px;border:1px solid var(--t-line2);border-radius:10px;background:none;padding:2px;cursor:pointer}
 .rgb-row code{font-size:11.5px;color:var(--t-text3)}.rgb-row>span{font-size:11.5px;color:var(--t-text3)}
+.neo .modal.themes-modal{width:min(960px,96vw);max-width:960px;max-height:88vh;overflow:auto}
+.neo .modal-bg.themes-bg{background:rgba(0,0,0,.18) !important;backdrop-filter:none !important}
+.am-more{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 2px;padding:8px 10px;border-radius:10px;border:1px dashed var(--t-line2,rgba(255,255,255,.2));background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
+.am-more:hover{background:rgba(127,127,127,.12)}
 `;
