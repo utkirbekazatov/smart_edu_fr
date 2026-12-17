@@ -4,6 +4,7 @@ import axios from 'axios';
 import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import { THEMES_CSS } from './themeTokens';
+import { readCachedCompany, cacheCompany, fetchCompany, saveCompany, inkFor, shrinkLogo } from './company';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
     Search, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
@@ -22,17 +23,17 @@ const MENU = [
 
 const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
 const THEMES = [
-    { id: 'dark', label: 'Graphite', short: 'Tungi', tag: 'Sokin va chuqur qora', icon: Moon, hex: '#7c93ff', dot: ['#10131a', '#7c93ff'] },
-    { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
-    { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, hex: '#f5a524', dot: ['#000000', '#f5a524'] },
-    { id: 'aurora', label: 'Aurora', short: 'Aurora', tag: 'Oqib turuvchi shimol nuri', icon: Sparkles, hex: '#5eead4', dot: ['#101a34', '#5eead4'] },
-    { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
-    { id: 'cyber', label: 'Cyber', short: 'Kiber', tag: 'Neon HUD va harakatli fon', icon: Zap, hex: '#22e5ff', dot: ['#030a26', '#22e5ff'] },
+    { id: 'dark', label: 'Graphite', short: 'Tungi', tag: 'Sokin va chuqur qora', icon: Moon, group: 'work', hex: '#7c93ff', dot: ['#10131a', '#7c93ff'] },
+    { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, group: 'work', hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
+    { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, group: 'work', hex: '#f5a524', dot: ['#000000', '#f5a524'] },
+    { id: 'aurora', label: 'Aurora', short: 'Aurora', tag: 'Oqib turuvchi shimol nuri', icon: Sparkles, group: 'work', hex: '#5eead4', dot: ['#101a34', '#5eead4'] },
+    { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, group: 'work', hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
+    { id: 'cyber', label: 'Cyber', short: 'Kiber', tag: 'Neon HUD va harakatli fon', icon: Zap, group: 'fun', hex: '#22e5ff', dot: ['#030a26', '#22e5ff'] },
 ];
-const AUTO_THEME = { id: 'auto', label: 'Avto', short: 'Avto', tag: 'Qurilma mavzusiga mos', icon: Monitor, hex: '#7c93ff', dot: ['#0b0d11', '#f3f1ec'] };
+const AUTO_THEME = { id: 'auto', label: 'Kompaniya', short: 'Kompaniya', tag: 'Brend rangi · qurilmaga moslashadi', icon: Building2, group: 'work', hex: '#7c93ff', dot: ['#0b0d11', '#f3f1ec'] };
 const ALL_THEMES = [AUTO_THEME, ...THEMES];
 const ACCENTS = [
-    { id: 'theme', label: 'Mavzu rangi' },
+    { id: 'theme', label: 'Kompaniya rangi' },
     { id: 'blue', label: "Ko'k", hex: '#3b82f6', ink: '#ffffff' },
     { id: 'violet', label: 'Binafsha', hex: '#8b5cf6', ink: '#ffffff' },
     { id: 'emerald', label: 'Zumrad', hex: '#10b981', ink: '#04130d' },
@@ -353,7 +354,7 @@ function AdminDashboard() {
     const [lastSync, setLastSync] = useState(null);
     const [nowTick, setNowTick] = useState(() => Date.now());
     const [theme, setTheme] = useState(() => {
-        try { const v = localStorage.getItem('admin_theme'); return ALL_THEMES.some(t => t.id === v) ? v : 'dark'; } catch { return 'dark'; }
+        try { const v = localStorage.getItem('admin_theme'); return ALL_THEMES.some(t => t.id === v) ? v : null; } catch { return null; }
     });
     const [preview, setPreview] = useState(null);
     const [sysDark, setSysDark] = useState(() => { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch { return true; } });
@@ -365,13 +366,42 @@ function AdminDashboard() {
             return () => mq.removeEventListener('change', on);
         } catch { return undefined; }
     }, []);
-    useEffect(() => { try { localStorage.setItem('admin_theme', theme); } catch { /* ignore */ } }, [theme]);
-    const resolved = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme;
+    useEffect(() => { if (theme) { try { localStorage.setItem('admin_theme', theme); } catch { /* ignore */ } } }, [theme]);
+    // Kompaniya: serverdan olinadi, yo'q bo'lsa oxirgi nusxa
+    const [company, setCompany] = useState(readCachedCompany);
+    const [coStatus, setCoStatus] = useState('');
+    useEffect(() => {
+        let alive = true;
+        fetchCompany(API).then(c => { if (alive) { setCompany(c); cacheCompany(c); } }).catch(() => {});
+        return () => { alive = false; };
+    }, []);
+    const coTimer = useRef(null);
+    const setCo = (patch) => {
+        setCompany(c => { const n = { ...c, ...patch }; cacheCompany(n); return n; });
+        setCoStatus('saving');
+        clearTimeout(coTimer.current);
+        coTimer.current = setTimeout(async () => {
+            try {
+                const saved = await saveCompany(API, localStorage.getItem('token'), patch);
+                cacheCompany(saved);
+                setCoStatus('saved');
+            } catch { setCoStatus('local'); }
+        }, 700);
+    };
+    // Qaysi mavzular ruxsat etilgan
+    const allowedThemes = ALL_THEMES.filter(t => t.group === 'work' || company.allow_special);
+    const pickTheme = (id) => (allowedThemes.some(t => t.id === id) ? id : 'auto');
+    const themeId = pickTheme(theme || company.default_theme || 'auto');
+    const themeRef = useRef(themeId);
+    themeRef.current = themeId;
+    const allowedRef = useRef(allowedThemes);
+    allowedRef.current = allowedThemes;
+    const resolved = themeId === 'auto' ? (sysDark ? 'dark' : 'light') : themeId;
     const active = preview || resolved;
     // Mavzuni almashtirish: brauzer qo'llasa — bosilgan joydan doira bo'lib yoyiladi
     const applyTheme = (id, ev) => {
         setPreview(null);
-        if (id === theme) return;
+        if (id === themeId) return;
         const run = () => flushSync(() => setTheme(id));
         let reduce = false;
         try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ }
@@ -384,14 +414,14 @@ function AdminDashboard() {
             { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
         )).catch(() => {});
     };
-    const cycleTheme = (ev) => applyTheme(ALL_THEMES[(ALL_THEMES.findIndex(t => t.id === theme) + 1) % ALL_THEMES.length].id, ev);
+    const cycleTheme = (ev) => applyTheme(allowedThemes[(allowedThemes.findIndex(t => t.id === themeId) + 1) % allowedThemes.length].id, ev);
     // "/" bosilsa qidiruvga o'tadi
     useEffect(() => {
         const onSlash = (e) => {
             const tag = (e.target.tagName || '').toLowerCase();
             if (['input', 'textarea', 'select'].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
-            if (e.key === 't' || e.key === 'T') setTheme(cur => ALL_THEMES[(ALL_THEMES.findIndex(t => t.id === cur) + 1) % ALL_THEMES.length].id);
+            if (e.key === 't' || e.key === 'T') setTheme(allowedRef.current[(allowedRef.current.findIndex(t => t.id === themeRef.current) + 1) % allowedRef.current.length].id);
         };
         window.addEventListener('keydown', onSlash);
         return () => window.removeEventListener('keydown', onSlash);
@@ -430,7 +460,10 @@ function AdminDashboard() {
         return () => cancelAnimationFrame(frameId);
     }, [active, prefs.motion]);
 
-    const accentPick = ACCENTS.find(a => a.id === prefs.accent);
+    const brandHex = /^#[0-9a-fA-F]{6}$/.test(company.brand_color || '') ? company.brand_color : null;
+    const accentPick = prefs.accent === 'theme'
+        ? (brandHex ? { hex: brandHex, ink: inkFor(brandHex) } : null)   // standart: kompaniya brend rangi
+        : ACCENTS.find(a => a.id === prefs.accent);
     const accentOn = active !== 'cyber' && accentPick && accentPick.hex;
     const accentHex = accentOn ? accentPick.hex : (THEMES.find(t => t.id === active)?.hex || '#7c93ff');
     PALETTE.splice(0, PALETTE.length, ...(active === 'cyber' ? CYBER_PAL : [accentHex, ...SOFT_PAL.slice(1)]));
@@ -920,7 +953,7 @@ function AdminDashboard() {
                             <div className="card-head"><div><h3><Layers size={17} /> Platforma</h3><small className="mono-sub">O'quv markazi ma'lumotlari</small></div><span className="tag">SYS-01</span></div>
                             <div className="form">
                                 <label>Markaz nomi
-                                    <input value={prefs.center} maxLength={24} onChange={e => setPref('center', e.target.value || 'SmartEdu')} />
+                                    <input value={company.name} maxLength={60} onChange={e => setCo({ name: e.target.value || 'SmartEdu' })} />
                                 </label>
                                 <label>Dars davomiyligi (daqiqa)
                                     <select value={prefs.lessonMin} onChange={e => setPref('lessonMin', Number(e.target.value))}>
@@ -985,9 +1018,15 @@ function AdminDashboard() {
             <PageHead title="Profil sozlamalari" sub="Hisob xavfsizligi, parol va ko'rinish" />
             <div className="card" style={{ marginBottom: 20 }}>
                 <div className="card-head"><div><h3><Palette size={17} /> Ko'rinish</h3><small className="mono-sub">Mavzu, aksent rangi va zichlik</small></div></div>
-                <div className="tgal">
-                    {ALL_THEMES.map(t => (
-                        <button key={t.id} className={`tcard${theme === t.id ? ' on' : ''}`} onClick={(e) => applyTheme(t.id, e)}
+                {[['work', 'Ish mavzulari', "Kompaniya brendiga bog'langan — kundalik ish uchun"], ['fun', "O'yin-kulgi uslublari", "Brend bilan aloqasi yo'q — faqat kayfiyat uchun"]].map(([g, title, sub]) => {
+                    const list = allowedThemes.filter(t => t.group === g);
+                    if (!list.length) return null;
+                    return (
+                        <div key={g} className="tgroup">
+                            <div className="tgroup-head"><b>{title}</b><span>{sub}</span>{g === 'fun' && <em className="fun-badge">Maxsus</em>}</div>
+                            <div className="tgal">
+                                {list.map(t => (
+                        <button key={t.id} className={`tcard${themeId === t.id ? ' on' : ''}`} onClick={(e) => applyTheme(t.id, e)}
                             onMouseEnter={() => { try { if (window.matchMedia('(hover: hover)').matches && t.id !== 'auto') setPreview(t.id); } catch { /* ignore */ } }}
                             onMouseLeave={() => setPreview(null)}>
                             <div className={`tp th-${t.id}`}>
@@ -999,13 +1038,16 @@ function AdminDashboard() {
                                     </div>
                                 </>}
                             </div>
-                            <div className="tmeta"><b><t.icon size={14} />{t.label}</b><span>{t.tag}</span>{theme === t.id && <i className="tick"><Check size={13} /></i>}</div>
+                            <div className="tmeta"><b><t.icon size={14} />{t.label}</b><span>{t.tag}</span>{themeId === t.id && <i className="tick"><Check size={13} /></i>}</div>
                         </button>
                     ))}
-                </div>
+                            </div>
+                        </div>
+                    );
+                })}
                 <p className="app-note">Kursorni kartaga olib borsangiz, mavzu vaqtincha ko'rinadi. Bossangiz saqlanadi. Klaviaturada <kbd>T</kbd> mavzuni almashtiradi.</p>
                 <div className="app-sec">
-                    <b>Aksent rangi</b>
+                    <b>Aksent rangi {brandHex && prefs.accent === 'theme' ? '(kompaniya rangi)' : ''}</b>
                     <div className="accent-row">
                         {ACCENTS.map(a => (
                             <button key={a.id} className={`swatch${a.id === 'theme' ? ' theme' : ''}${prefs.accent === a.id ? ' on' : ''}`} title={a.label} disabled={active === 'cyber'}
@@ -1047,7 +1089,7 @@ function AdminDashboard() {
                         <dl className="kv">
                             <div><dt>Ism</dt><dd>{adminName}</dd></div>
                             <div><dt>Rol</dt><dd>Administrator</dd></div>
-                            <div><dt>Markaz</dt><dd>{prefs.center} Learning Center</dd></div>
+                            <div><dt>Markaz</dt><dd>{company.name}{company.tagline ? ` · ${company.tagline}` : ''}</dd></div>
                         </dl>
                     </div>
 
@@ -1063,40 +1105,72 @@ function AdminDashboard() {
             </div></>);
     };
 
-                        const renderCompany = () => {
-                            const c = prefs.company;
-                            const setC = (k, v) => setPref('company', { ...prefs.company, [k]: v });
-                            const FIELDS = [['phone', 'Telefon', Phone, '+998 90 123 45 67'], ['email', 'Elektron pochta', Mail, 'info@markaz.uz'], ['address', 'Manzil', MapPin, 'Toshkent, ...'], ['website', 'Veb-sayt', Globe, 'https://...'], ['hours', 'Ish vaqti', Clock3, 'Du–Sha, 09:00–20:00'], ['telegram', 'Telegram', Send, '@markaz'], ];
-                            const card = [prefs.center, prefs.tagline, ...FIELDS.filter(([k]) => c[k]).map(([k, l]) => `${l}: ${c[k]}`)].join('\n');
-                            return (
-                                <div className="co-body">
-                                    <div className="co-hero">
-                                        <span className="co-logo big">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
-                                        <div className="co-names">
-                                            <input value={prefs.center} maxLength={24} onChange={e => setPref('center', e.target.value || 'SmartEdu')} placeholder="Kompaniya nomi" />
-                                            <input value={prefs.tagline} maxLength={40} onChange={e => setPref('tagline', e.target.value)} placeholder="Shior yoki yo'nalish" />
-                                        </div>
-                                    </div>
-                                    <div className="co-stats">
-                                        {[[GraduationCap, students.length, "O'quvchilar"], [Users, teachers.length, "O'qituvchilar"], [BookOpen, courses.length, 'Kurslar'], [Layers, groups.length, 'Guruhlar']].map(([Ic, n, l]) => (
-                                            <div key={l}><Ic size={16} /><b>{n}</b><span>{l}</span></div>
-                                        ))}
-                                    </div>
-                                    <div className="co-fields">
-                                        {FIELDS.map(([k, l, Ic, ph]) => (
-                                            <label key={k}><span><Ic size={13} /> {l}</span>
-                                                <input value={c[k]} onChange={e => setC(k, e.target.value)} placeholder={ph} /></label>
-                                        ))}
-                                        <label><span><Send size={13} /> Instagram</span><input value={c.instagram} onChange={e => setC('instagram', e.target.value)} placeholder="@markaz" /></label>
-                                    </div>
-                                    <p className="hint">O'zgarishlar avtomatik saqlanadi. Ma'lumotlar hozircha faqat shu brauzerda turadi.</p>
-                                    <div className="co-actions">
-                                        <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(card); notify('Kontakt nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kontaktni nusxalash</button>
-                                        <button className="btn primary" onClick={() => setCoOpen(false)}>Tayyor</button>
-                                    </div>
-                                </div>
-                            );
-                        };
+    const renderCompany = () => {
+        const FIELDS = [['phone', 'Telefon', Phone, '+998 90 123 45 67'], ['email', 'Elektron pochta', Mail, 'info@markaz.uz'], ['address', 'Manzil', MapPin, 'Toshkent, ...'], ['website', 'Veb-sayt', Globe, 'https://...'], ['hours', 'Ish vaqti', Clock3, 'Du–Sha, 09:00–20:00'], ['telegram', 'Telegram', Send, '@markaz']];
+        const card = [company.name, company.tagline, ...FIELDS.filter(([k]) => company[k]).map(([k, l]) => `${l}: ${company[k]}`)].join('\n');
+        const BRANDS = ['#4f46e5', '#2563eb', '#0891b2', '#059669', '#d97706', '#dc2626', '#db2777', '#7c3aed'];
+        const pickLogo = async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            try { setCo({ logo: await shrinkLogo(f) }); } catch { notify("Rasmni o'qib bo'lmadi", 'err'); }
+        };
+        const STATUS = { saving: 'Saqlanmoqda…', saved: 'Serverga saqlandi — hamma panelda ko\'rinadi', local: 'Serverga saqlanmadi (faqat shu brauzerda). Backend yangilanganmi?' };
+        return (
+            <div className="co-body">
+                <div className="co-hero">
+                    <label className="co-logo big up" title="Logotip yuklash">
+                        {company.logo ? <img src={company.logo} alt="" /> : (company.name || 'S').slice(0, 1).toUpperCase()}
+                        <input type="file" accept="image/*" hidden onChange={pickLogo} />
+                    </label>
+                    <div className="co-names">
+                        <input value={company.name} maxLength={60} onChange={e => setCo({ name: e.target.value || 'SmartEdu' })} placeholder="Kompaniya nomi" />
+                        <input value={company.tagline || ''} maxLength={80} onChange={e => setCo({ tagline: e.target.value })} placeholder="Shior yoki yo'nalish" />
+                    </div>
+                </div>
+                {company.logo && <button className="linkish" style={{ justifySelf: 'start' }} onClick={() => setCo({ logo: null })}>Logotipni olib tashlash</button>}
+
+                <div className="co-sec">
+                    <b>Brend rangi</b>
+                    <div className="brand-row">
+                        {BRANDS.map(c => <button key={c} className={`swatch${company.brand_color === c ? ' on' : ''}`} style={{ background: c }} onClick={() => setCo({ brand_color: c })} title={c}>{company.brand_color === c && <Check size={15} />}</button>)}
+                        <label className="swatch custom" title="O'zingiz tanlang"><input type="color" value={brandHex || '#4f46e5'} onChange={e => setCo({ brand_color: e.target.value })} /></label>
+                        {company.brand_color && <button className="linkish" onClick={() => setCo({ brand_color: null })}>Tozalash</button>}
+                    </div>
+                </div>
+
+                <div className="co-sec">
+                    <b>Platforma mavzusi</b>
+                    <div className="co-two">
+                        <label>Yangi foydalanuvchilar uchun
+                            <select value={pickTheme(company.default_theme)} onChange={e => setCo({ default_theme: e.target.value })}>
+                                {allowedThemes.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                            </select>
+                        </label>
+                        <label className="chk"><input type="checkbox" className="sw" checked={!!company.allow_special} onChange={e => setCo({ allow_special: e.target.checked })} /><span>O'yin-kulgi uslublariga ruxsat</span></label>
+                    </div>
+                </div>
+
+                <div className="co-stats">
+                    {[[GraduationCap, students.length, "O'quvchilar"], [Users, teachers.length, "O'qituvchilar"], [BookOpen, courses.length, 'Kurslar'], [Layers, groups.length, 'Guruhlar']].map(([Ic, n, l]) => (
+                        <div key={l}><Ic size={16} /><b>{n}</b><span>{l}</span></div>
+                    ))}
+                </div>
+                <div className="co-fields">
+                    {FIELDS.map(([k, l, Ic, ph]) => (
+                        <label key={k}><span><Ic size={13} /> {l}</span>
+                            <input value={company[k] || ''} onChange={e => setCo({ [k]: e.target.value })} placeholder={ph} /></label>
+                    ))}
+                    <label><span><Send size={13} /> Instagram</span><input value={company.instagram || ''} onChange={e => setCo({ instagram: e.target.value })} placeholder="@markaz" /></label>
+                </div>
+                <p className={`hint${coStatus === 'local' ? ' bad' : ''}`}>{STATUS[coStatus] || "O'zgarishlar avtomatik saqlanadi."}</p>
+                <div className="co-actions">
+                    <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(card); notify('Kontakt nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kontaktni nusxalash</button>
+                    <button className="btn primary" onClick={() => setCoOpen(false)}>Tayyor</button>
+                </div>
+            </div>
+        );
+    };
 
     const isUserModal = modal === 'student' || modal === 'teacher';
 
@@ -1122,7 +1196,7 @@ function AdminDashboard() {
 
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-                <div className="brand"><div className="brand-logo"><Shield size={22} /></div><div><b>{prefs.center}</b><span>{prefs.tagline}</span></div></div>
+                <div className="brand"><div className="brand-logo">{company.logo ? <img src={company.logo} alt="" /> : <Shield size={22} />}</div><div><b>{company.name}</b><span>{company.tagline}</span></div></div>
                 <nav>
                     {MENU.map(m => (
                         <button key={m.id} className={page === m.id ? 'active' : ''} onClick={() => go(m.id)}>
@@ -1141,7 +1215,7 @@ function AdminDashboard() {
                         <div className="am-head"><span className="avatar lg">{initials(adminName)}</span>
                             <div><b>{adminName}</b><span>{loadError ? 'Server ulanmagan' : lastSync ? `Yangilangan: ${lastSync.toTimeString().slice(0, 5)}` : 'Administrator'}</span></div></div>
                         <div className="am-label">Mavzu</div>
-                        <div className="am-dots">{ALL_THEMES.map(t => <button key={t.id} title={t.label} className={theme === t.id ? 'on' : ''} style={{ background: `linear-gradient(135deg, ${t.dot[0]} 50%, ${t.dot[1]} 50%)` }} onClick={(e) => applyTheme(t.id, e)} />)}</div>
+                        <div className="am-dots">{ALL_THEMES.map(t => <button key={t.id} title={t.label} className={themeId === t.id ? 'on' : ''} style={{ background: `linear-gradient(135deg, ${t.dot[0]} 50%, ${t.dot[1]} 50%)` }} onClick={(e) => applyTheme(t.id, e)} />)}</div>
                         <div className="am-sep" />
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
                         <button onClick={() => { setAcctOpen(false); setCoOpen(true); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
@@ -1187,12 +1261,12 @@ function AdminDashboard() {
                     </div>
                     <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'}</button>
                     <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
-                        {(() => { const T = ALL_THEMES.find(t => t.id === theme) || THEMES[0]; return <><T.icon size={15} />{T.short}</>; })()}
+                        {(() => { const T = ALL_THEMES.find(t => t.id === themeId) || THEMES[0]; return <><T.icon size={15} />{T.short}</>; })()}
                     </button>
                     <div className="co-wrap" ref={coRef}>
                         <button className="profile company-chip" title="Kompaniya ma'lumotlari" onClick={() => { setAcctOpen(false); setCoOpen(o => !o); }} aria-expanded={coOpen}>
-                        <span className="co-logo">{(prefs.center || 'S').slice(0, 1).toUpperCase()}</span>
-                        <div><b>{prefs.center}</b><span>Kompaniya</span></div><ChevronDown size={15} />
+                        <span className="co-logo">{company.logo ? <img src={company.logo} alt="" /> : (company.name || 'S').slice(0, 1).toUpperCase()}</span>
+                        <div><b>{company.name}</b><span>Kompaniya</span></div><ChevronDown size={15} />
                     </button>
                         {coOpen && <div className="co-pop">{renderCompany()}</div>}
                     </div>
