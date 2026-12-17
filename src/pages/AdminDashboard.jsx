@@ -21,17 +21,38 @@ const MENU = [
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 
-const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
+const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, customBg: '#1c2a3a', customAccent: '#ff8a3d', accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
 const THEMES = [
     { id: 'dark', label: 'Graphite', short: 'Tungi', tag: 'Sokin va chuqur qora', icon: Moon, group: 'work', hex: '#7c93ff', dot: ['#10131a', '#7c93ff'] },
     { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, group: 'work', hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
     { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, group: 'work', hex: '#f5a524', dot: ['#000000', '#f5a524'] },
-    { id: 'aurora', label: 'Aurora', short: 'Aurora', tag: 'Oqib turuvchi shimol nuri', icon: Sparkles, group: 'work', hex: '#5eead4', dot: ['#101a34', '#5eead4'] },
-    { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, group: 'work', hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
+    { id: 'aurora', label: 'Aurora', short: 'Aurora', tag: 'Oqib turuvchi shimol nuri', icon: Sparkles, group: 'fun', hex: '#5eead4', dot: ['#101a34', '#5eead4'] },
+    { id: 'paper', label: 'Paper', short: 'Paper', tag: 'Iliq qog\'oz, serif sarlavha', icon: BookOpen, group: 'fun', hex: '#b8470f', dot: ['#fbf7ee', '#b8470f'] },
+    { id: 'doska', label: 'Doska', short: 'Doska', tag: 'Maktab doskasi ranglari', icon: BookOpen, group: 'work', hex: '#f2e8a0', dot: ['#1f3a30', '#f2e8a0'] },
+    { id: 'custom', label: "O'zim tanlayman", short: 'RGB', tag: 'Fon va aksentni o\'zingiz belgilang', icon: Palette, group: 'work', hex: '#ff8a3d', dot: ['#1c2a3a', '#ff8a3d'] },
     { id: 'cyber', label: 'Cyber', short: 'Kiber', tag: 'Neon HUD va harakatli fon', icon: Zap, group: 'fun', hex: '#22e5ff', dot: ['#030a26', '#22e5ff'] },
 ];
 const AUTO_THEME = { id: 'auto', label: 'Kompaniya', short: 'Kompaniya', tag: 'Brend rangi · qurilmaga moslashadi', icon: Building2, group: 'work', hex: '#7c93ff', dot: ['#0b0d11', '#f3f1ec'] };
 const ALL_THEMES = [AUTO_THEME, ...THEMES];
+const hx = (h) => { const n = parseInt((h || '#000000').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const toHex = (a) => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const x = hx(a), y = hx(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
+const lum = (h) => { const [r, g, b] = hx(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+// Foydalanuvchi tanlagan fon + aksentdan to'liq token to'plamini yasaydi
+const customVars = (bg, ac) => {
+    const dark = lum(bg) < 0.55;
+    const up = dark ? '#ffffff' : '#000000';
+    const surf = dark ? mix(bg, '#ffffff', 0.06) : mix(bg, '#ffffff', 0.7);
+    return {
+        '--t-bg': bg, '--t-glow': 'transparent', '--t-side': dark ? mix(bg, '#000000', 0.18) : mix(bg, '#ffffff', 0.45),
+        '--t-surf': surf, '--t-surf2': mix(surf, up, 0.04), '--t-hover': mix(surf, up, 0.09),
+        '--t-line': dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.09)', '--t-line2': dark ? 'rgba(255,255,255,.17)' : 'rgba(0,0,0,.17)',
+        '--t-text': dark ? '#f1f4f9' : '#171b22', '--t-text2': dark ? '#a9b3c4' : '#545d6e', '--t-text3': dark ? '#78839a' : '#838c9c',
+        '--t-accent': ac, '--t-ink': lum(ac) > 0.6 ? '#10131a' : '#ffffff',
+        '--t-good': dark ? '#4ade80' : '#15803d', '--t-warn': dark ? '#fbbf24' : '#b45309', '--t-bad': dark ? '#fb7185' : '#b91c1c',
+        '--t-shadow': '0 1px 0 rgba(255,255,255,.04) inset', '--t-blur': '0px',
+    };
+};
 const ACCENTS = [
     { id: 'theme', label: 'Kompaniya rangi' },
     { id: 'blue', label: "Ko'k", hex: '#3b82f6', ink: '#ffffff' },
@@ -464,8 +485,8 @@ function AdminDashboard() {
     const accentPick = prefs.accent === 'theme'
         ? (brandHex ? { hex: brandHex, ink: inkFor(brandHex) } : null)   // standart: kompaniya brend rangi
         : ACCENTS.find(a => a.id === prefs.accent);
-    const accentOn = active !== 'cyber' && accentPick && accentPick.hex;
-    const accentHex = accentOn ? accentPick.hex : (THEMES.find(t => t.id === active)?.hex || '#7c93ff');
+    const accentOn = active !== 'cyber' && active !== 'custom' && accentPick && accentPick.hex;
+    const accentHex = accentOn ? accentPick.hex : active === 'custom' ? prefs.customAccent : (THEMES.find(t => t.id === active)?.hex || '#7c93ff');
     PALETTE.splice(0, PALETTE.length, ...(active === 'cyber' ? CYBER_PAL : [accentHex, ...SOFT_PAL.slice(1)]));
     const token = localStorage.getItem('token');
     const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
@@ -1018,18 +1039,18 @@ function AdminDashboard() {
             <PageHead title="Profil sozlamalari" sub="Hisob xavfsizligi, parol va ko'rinish" />
             <div className="card" style={{ marginBottom: 20 }}>
                 <div className="card-head"><div><h3><Palette size={17} /> Ko'rinish</h3><small className="mono-sub">Mavzu, aksent rangi va zichlik</small></div></div>
-                {[['work', 'Ish mavzulari', "Kompaniya brendiga bog'langan — kundalik ish uchun"], ['fun', "O'yin-kulgi uslublari", "Brend bilan aloqasi yo'q — faqat kayfiyat uchun"]].map(([g, title, sub]) => {
+                {[['work', 'Oddiy mavzular', "Faqat ranglar o'zgaradi — harakat va shrift o'zgarmaydi"], ['fun', 'Pro mavzular', "Rang, harakat va shrift — butunlay boshqacha uslub"]].map(([g, title, sub]) => {
                     const list = allowedThemes.filter(t => t.group === g);
                     if (!list.length) return null;
                     return (
                         <div key={g} className="tgroup">
-                            <div className="tgroup-head"><b>{title}</b><span>{sub}</span>{g === 'fun' && <em className="fun-badge">Maxsus</em>}</div>
+                            <div className="tgroup-head"><b>{title}</b><span>{sub}</span>{g === 'fun' && <em className="fun-badge">Pro</em>}</div>
                             <div className="tgal">
                                 {list.map(t => (
                         <button key={t.id} className={`tcard${themeId === t.id ? ' on' : ''}`} onClick={(e) => applyTheme(t.id, e)}
                             onMouseEnter={() => { try { if (window.matchMedia('(hover: hover)').matches && t.id !== 'auto') setPreview(t.id); } catch { /* ignore */ } }}
                             onMouseLeave={() => setPreview(null)}>
-                            <div className={`tp th-${t.id}`}>
+                            <div className={`tp th-${t.id}`} style={t.id === 'custom' ? customVars(prefs.customBg, prefs.customAccent) : undefined}>
                                 {t.id === 'auto' ? <span className="au-dot"><Monitor size={22} /></span> : <>
                                     <div className="s"><u /><u /><u /><u /></div>
                                     <div className="m">
@@ -1042,6 +1063,13 @@ function AdminDashboard() {
                         </button>
                     ))}
                             </div>
+                            {g === 'work' && themeId === 'custom' && (
+                                <div className="rgb-row">
+                                    <label>Fon rangi<input type="color" value={prefs.customBg} onChange={e => setPref('customBg', e.target.value)} /><code>{prefs.customBg}</code></label>
+                                    <label>Aksent rangi<input type="color" value={prefs.customAccent} onChange={e => setPref('customAccent', e.target.value)} /><code>{prefs.customAccent}</code></label>
+                                    <span>Matn va kartalar rangi fonga qarab o'zi moslashadi.</span>
+                                </div>
+                            )}
                         </div>
                     );
                 })}
@@ -1147,7 +1175,7 @@ function AdminDashboard() {
                                 {allowedThemes.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                             </select>
                         </label>
-                        <label className="chk"><input type="checkbox" className="sw" checked={!!company.allow_special} onChange={e => setCo({ allow_special: e.target.checked })} /><span>O'yin-kulgi uslublariga ruxsat</span></label>
+                        <label className="chk"><input type="checkbox" className="sw" checked={!!company.allow_special} onChange={e => setCo({ allow_special: e.target.checked })} /><span>Pro mavzularga ruxsat</span></label>
                     </div>
                 </div>
 
@@ -1175,7 +1203,7 @@ function AdminDashboard() {
     const isUserModal = modal === 'student' || modal === 'teacher';
 
     return (
-        <div className={`shell neo th-${active}${active === 'cyber' ? ' cyber' : ''}${prefs.motion ? '' : ' calm'}${prefs.density === 'compact' ? ' compact' : ''}`} style={{ position: 'relative', overflow: 'hidden', ...(accentOn ? { '--t-accent': accentPick.hex, '--t-ink': accentPick.ink } : {}) }}>
+        <div className={`shell neo th-${active}${active === 'cyber' ? ' cyber' : ''}${prefs.motion ? '' : ' calm'}${prefs.density === 'compact' ? ' compact' : ''}`} style={{ position: 'relative', overflow: 'hidden', ...(active === 'custom' ? customVars(prefs.customBg, prefs.customAccent) : {}), ...(accentOn ? { '--t-accent': accentPick.hex, '--t-ink': accentPick.ink } : {}) }}>
             <style>{THEME_CSS}</style>
             <style>{CSS}</style>
             <style>{THEMES_CSS}</style>
