@@ -314,6 +314,42 @@ function Donut({ items, total, centerLabel }) {
     );
 }
 
+// Musiqa mavzusi orqa foni: skripka kaliti, naushnik, suzuvchi notalar va equalizer
+function MusicBg() {
+    const notes = [[8, 0, 16], [22, 3.5, 22], [37, 1.8, 14], [52, 5, 20], [66, 2.6, 17], [78, 6.2, 24], [90, 4.2, 15], [14, 7.5, 18]];
+    return (
+        <div className="mu-bg" aria-hidden="true">
+            <i className="mu-pulse" />
+            <i className="mu-orb o1" /><i className="mu-orb o2" /><i className="mu-orb o3" />
+            <svg className="mu-clef" viewBox="0 0 220 480" fill="none">
+                <defs>
+                    <linearGradient id="muG" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stopColor="#22d3ee" /><stop offset=".35" stopColor="#8b5cf6" /><stop offset=".65" stopColor="#ff4fd8" /><stop offset="1" stopColor="#ffb347" />
+                    </linearGradient>
+                </defs>
+                <g stroke="url(#muG)" strokeLinecap="round" strokeLinejoin="round">
+                    <path strokeWidth="13" d="M112 408 C112 150 112 110 128 54 C138 22 112 12 100 40 C84 82 110 150 130 196 C150 242 160 292 128 316 C98 336 62 318 62 278 C62 238 108 224 130 248 C148 268 136 302 112 298" />
+                    <path strokeWidth="13" d="M112 408 C112 450 66 456 66 424" />
+                </g>
+                <circle cx="112" cy="424" r="13" fill="url(#muG)" />
+            </svg>
+            <svg className="mu-phones" viewBox="0 0 240 220" fill="none">
+                <path d="M34 130 C34 40 206 40 206 130" stroke="url(#muG)" strokeWidth="12" strokeLinecap="round" />
+                <rect x="14" y="110" width="52" height="88" rx="22" fill="url(#muG)" opacity=".92" />
+                <rect x="174" y="110" width="52" height="88" rx="22" fill="url(#muG)" opacity=".92" />
+                <rect x="26" y="126" width="18" height="56" rx="9" fill="#12041f" opacity=".55" />
+                <rect x="196" y="126" width="18" height="56" rx="9" fill="#12041f" opacity=".55" />
+            </svg>
+            {notes.map(([x, d, sz], i) => (
+                <svg key={i} className="mu-note" viewBox="0 0 24 32" style={{ left: `${x}%`, width: sz, animationDelay: `${-d}s`, animationDuration: `${14 + (i % 4) * 3}s`, color: ['#ff4fd8', '#22d3ee', '#ffb347', '#a78bfa'][i % 4] }}>
+                    {i % 2 ? <path fill="currentColor" d="M9 3v17.2A5 5 0 1 0 12 25V9l10-2V3z" /> : <path fill="currentColor" d="M14 2v16.2A5 5 0 1 0 17 23V8c3 1 5 3 5 7 2-6-1-11-8-13z" />}
+                </svg>
+            ))}
+            <div className="mu-eq">{Array.from({ length: 56 }, (_, i) => <b key={i} style={{ '--d': `${(i * 137 % 100) / 100 * -1.6}s`, '--s': `${0.7 + (i * 53 % 70) / 100}s`, '--h': `${30 + (i * 29 % 60)}%` }} />)}</div>
+        </div>
+    );
+}
+
 function AdminDashboard() {
     const [teachers, setTeachers] = useState([]);
     const [students, setStudents] = useState([]);
@@ -1214,7 +1250,7 @@ function AdminDashboard() {
             `}</style>
 
             {/* JS bilan harakatlanuvchi Moving Blur sharlari (faqat Kiber mavzuda) */}
-            {active === 'music' && <div className="mu-bg" aria-hidden="true"><i className="mu-pulse" /><div className="mu-eq">{Array.from({ length: 56 }, (_, i) => <b key={i} style={{ '--d': `${(i * 137 % 100) / 100 * -1.6}s`, '--s': `${0.7 + (i * 53 % 70) / 100}s`, '--h': `${30 + (i * 29 % 60)}%` }} />)}</div></div>}
+            {active === 'music' && <MusicBg />}
             {active === 'cyber' && prefs.motion && <div ref={orbsBox} className="cy-bg" aria-hidden="true">
                 {ORBS.map((o, i) => (
                     <div key={i} ref={el => { orbRefs.current[i] = el; }} className="cy-orb"
