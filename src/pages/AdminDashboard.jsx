@@ -682,7 +682,6 @@ function AdminDashboard() {
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right">
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
-                                    <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, 'student', u.name)}><Key size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button>
                                 </td>
                             </tr>
@@ -736,7 +735,6 @@ function AdminDashboard() {
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right">
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
-                                    <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, 'teacher', u.name)}><Key size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button>
                                 </td>
                             </tr>
