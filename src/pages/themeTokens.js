@@ -225,4 +225,8 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .neo.calm.th-daftar .card,.neo.calm.th-daftar .page-head h1::after{animation:none !important}
 .tp.th-daftar{background-image:linear-gradient(rgba(47,84,214,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(47,84,214,.14) 1px,transparent 1px);background-size:9px 9px}
 @media (max-width:700px){.df-doodle:nth-child(n+4),.df-pencil{display:none}.page-head h1{font-size:38px}}
+.btn.danger{background:var(--t-bad,#d92d2d) !important;color:#fff !important;border-color:transparent !important;display:inline-flex;align-items:center;gap:6px}
+.two-btn{display:flex;gap:10px;justify-content:space-between}
+.modal.confirm{max-width:440px}
+.icon-btn+.icon-btn{margin-left:4px}
 `;
