@@ -5,6 +5,7 @@ import { BASE_CSS as CSS } from './dashboardCss';
 import { THEME_CSS } from './adminTheme';
 import { THEMES_CSS } from './themeTokens';
 import { readCachedCompany, cacheCompany, fetchCompany, saveCompany, inkFor, shrinkLogo } from './company';
+import { THEMES, AUTO_THEME, ALL_THEMES, ACCENTS, ORBS, CYBER_PAL, customVars, CyberHud, MusicBg, DaftarBg } from './themeKit';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
     Search, Music, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
@@ -22,54 +23,6 @@ const MENU = [
 ];
 
 const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, customBg: '#1c2a3a', customAccent: '#ff8a3d', accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
-const THEMES = [
-    { id: 'dark', label: 'Graphite', short: 'Tungi', tag: 'Sokin va chuqur qora', icon: Moon, group: 'work', hex: '#7c93ff', dot: ['#10131a', '#7c93ff'] },
-    { id: 'light', label: 'Porcelain', short: 'Kunduzgi', tag: 'Iliq va toza yorug\'lik', icon: Sun, group: 'work', hex: '#4f46e5', dot: ['#ffffff', '#4f46e5'] },
-    { id: 'midnight', label: 'Midnight', short: 'Midnight', tag: 'Chinakam qora, amber aksent', icon: Contrast, group: 'work', hex: '#f5a524', dot: ['#000000', '#f5a524'] },
-    { id: 'music', label: 'Musiqa', short: 'Musiqa', tag: 'Equalizer, bas urishi va neon', icon: Music, group: 'fun', hex: '#ff4fd8', dot: ['#12041f', '#ff4fd8'] },
-    { id: 'daftar', label: 'Daftar', short: 'Daftar', tag: 'Katakli daftar, qo\'lyozma, qalam izlari', icon: BookOpen, group: 'fun', hex: '#2f54d6', dot: ['#fffef8', '#2f54d6'] },
-    { id: 'doska', label: 'Doska', short: 'Doska', tag: 'Maktab doskasi ranglari', icon: BookOpen, group: 'work', hex: '#f2e8a0', dot: ['#1f3a30', '#f2e8a0'] },
-    { id: 'custom', label: "O'zim tanlayman", short: 'RGB', tag: 'Fon va aksentni o\'zingiz belgilang', icon: Palette, group: 'work', hex: '#ff8a3d', dot: ['#1c2a3a', '#ff8a3d'] },
-    { id: 'cyber', label: 'Cyber', short: 'Kiber', tag: 'Neon HUD va harakatli fon', icon: Zap, group: 'fun', hex: '#22e5ff', dot: ['#030a26', '#22e5ff'] },
-];
-const AUTO_THEME = { id: 'auto', label: 'Kompaniya', short: 'Kompaniya', tag: 'Brend rangi · qurilmaga moslashadi', icon: Building2, group: 'work', hex: '#7c93ff', dot: ['#0b0d11', '#f3f1ec'] };
-const ALL_THEMES = [AUTO_THEME, ...THEMES];
-const hx = (h) => { const n = parseInt((h || '#000000').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-const toHex = (a) => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-const mix = (a, b, t) => { const x = hx(a), y = hx(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
-const lum = (h) => { const [r, g, b] = hx(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-// Foydalanuvchi tanlagan fon + aksentdan to'liq token to'plamini yasaydi
-const customVars = (bg, ac) => {
-    const dark = lum(bg) < 0.55;
-    const up = dark ? '#ffffff' : '#000000';
-    const surf = dark ? mix(bg, '#ffffff', 0.06) : mix(bg, '#ffffff', 0.7);
-    return {
-        '--t-bg': bg, '--t-glow': 'transparent', '--t-side': dark ? mix(bg, '#000000', 0.18) : mix(bg, '#ffffff', 0.45),
-        '--t-surf': surf, '--t-surf2': mix(surf, up, 0.04), '--t-hover': mix(surf, up, 0.09),
-        '--t-line': dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.09)', '--t-line2': dark ? 'rgba(255,255,255,.17)' : 'rgba(0,0,0,.17)',
-        '--t-text': dark ? '#f1f4f9' : '#171b22', '--t-text2': dark ? '#a9b3c4' : '#545d6e', '--t-text3': dark ? '#78839a' : '#838c9c',
-        '--t-accent': ac, '--t-ink': lum(ac) > 0.6 ? '#10131a' : '#ffffff',
-        '--t-good': dark ? '#4ade80' : '#15803d', '--t-warn': dark ? '#fbbf24' : '#b45309', '--t-bad': dark ? '#fb7185' : '#b91c1c',
-        '--t-shadow': '0 1px 0 rgba(255,255,255,.04) inset', '--t-blur': '0px',
-    };
-};
-const ACCENTS = [
-    { id: 'theme', label: 'Kompaniya rangi' },
-    { id: 'blue', label: "Ko'k", hex: '#3b82f6', ink: '#ffffff' },
-    { id: 'violet', label: 'Binafsha', hex: '#8b5cf6', ink: '#ffffff' },
-    { id: 'emerald', label: 'Zumrad', hex: '#10b981', ink: '#04130d' },
-    { id: 'teal', label: 'Tirkuz', hex: '#14b8a6', ink: '#03201c' },
-    { id: 'rose', label: 'Atirgul', hex: '#f43f5e', ink: '#ffffff' },
-    { id: 'amber', label: 'Amber', hex: '#f59e0b', ink: '#1b1100' },
-];
-const ORBS = [
-    { x: 0.15, y: 0.2, ax: 0.35, ay: 0.3, sx: 0.55, sy: 0.42, ph: 0, size: 560, c: '34,211,238', a: 0.55 },
-    { x: 0.85, y: 0.8, ax: 0.38, ay: 0.3, sx: 0.48, sy: 0.6, ph: 2, size: 620, c: '59,91,255', a: 0.6 },
-    { x: 0.5, y: 0.5, ax: 0.4, ay: 0.38, sx: 0.7, sy: 0.52, ph: 4, size: 480, c: '255,59,107', a: 0.38 },
-    { x: 0.8, y: 0.15, ax: 0.3, ay: 0.25, sx: 0.62, sy: 0.74, ph: 1, size: 420, c: '45,255,196', a: 0.4 },
-    { x: 0.2, y: 0.85, ax: 0.3, ay: 0.25, sx: 0.5, sy: 0.66, ph: 3, size: 440, c: '125,92,255', a: 0.45 },
-];
-const CYBER_PAL = ['#22e5ff', '#4f7dff', '#2effc4', '#ff4d6d', '#ff8a5c', '#a78bfa'];
 const SOFT_PAL = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const PALETTE = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const FULL_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
@@ -108,152 +61,6 @@ function timeAgo(iso) {
     return `${Math.floor(d / 30)} oy oldin`;
 }
 
-
-// Kiber mavzu uchun orqa fon: o'zimiz chizgan sci-fi HUD (globus, halqalar, o'lchagichlar). Hammasi SVG, animatsiyali.
-const HUD_BARS = Array.from({ length: 30 }, (_, i) => ({ h: 8 + Math.abs(Math.sin(i * 1.7) * 26) + (i % 5) * 3, d: (i * 0.13) % 2 }));
-const hexPts = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => `${(cx + r * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(cy + r * Math.sin(Math.PI / 3 * i)).toFixed(1)}`).join(' ');
-const arcPath = (cx, cy, r, a0, a1) => {
-    const p = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
-    const [x0, y0] = p(a0), [x1, y1] = p(a1);
-    return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`;
-};
-
-// Globus uchun soddalashtirilgan kontinentlar (markaz = Atlantika: chapda Amerika, o'ngda Afrika va Yevropa), mahalliy koordinatalar
-const CONT = [
-    'M-14,-44 L8,-50 L36,-48 L62,-42 L76,-30 L74,-8 L100,6 L82,28 L70,54 L48,86 L30,80 L20,56 L8,32 L-2,18 L-20,12 L-32,-6 L-30,-26 Z', // Afrika
-    'M-22,-52 L-4,-58 L22,-56 L40,-62 L58,-58 L54,-78 L30,-96 L4,-92 L-14,-80 L-26,-64 Z', // Yevropa
-    'M-98,-2 L-72,-18 L-46,-2 L-50,26 L-60,52 L-70,88 L-84,72 L-88,42 L-100,14 Z', // Janubiy Amerika
-    'M-112,-46 L-84,-72 L-50,-64 L-44,-38 L-62,-24 L-82,-22 L-100,-14 Z', // Shimoliy Amerika
-    'M64,-38 L112,-34 L112,-96 L72,-100 L56,-70 Z', // Osiyo
-];
-const WORLD_EXTRA = [
-    'M118,50 L146,44 L152,70 L128,78 Z', // Avstraliya
-    'M84,-6 L104,-10 L96,22 Z', // Hindiston
-];
-const NET_NODES = [[-18, -10], [8, -22], [20, 4], [-6, 16], [-24, 12], [4, -2]];
-
-function CyberHud() {
-    return (
-        <svg className="cy-hud" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice">
-            <defs>
-                <radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#0b3a9c" stopOpacity=".55" /><stop offset="1" stopColor="#020821" stopOpacity="0" /></radialGradient>
-                <pattern id="hx" width="12" height="10.4" patternUnits="userSpaceOnUse"><polygon points="6,0.6 11,3.3 11,8.1 6,10.4 1,8.1 1,3.3" fill="none" stroke="#2effc4" strokeWidth=".7" /></pattern>
-                <pattern id="dt" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#2effc4" /></pattern>
-                <clipPath id="gclip"><circle cx="500" cy="350" r="108" /></clipPath>
-            </defs>
-
-            {/* Markaziy globus */}
-            <circle cx="500" cy="350" r="250" fill="url(#gl)" />
-            <g clipPath="url(#gclip)">
-                <circle cx="500" cy="350" r="108" fill="#041a55" fillOpacity=".7" />
-                <g className="hud-drift" transform="translate(500 350)">
-                    {CONT.map((d, i) => <path key={i} d={d} fill="url(#hx)" stroke="#2effc4" strokeWidth="1.3" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 3px rgba(46,255,196,.6))' }} />)}
-                    {CONT.map((d, i) => <path key={`f${i}`} d={d} fill="rgba(46,255,196,.1)" />)}
-                </g>
-            </g>
-            <circle cx="500" cy="350" r="108" fill="none" stroke="#22e5ff" strokeWidth="2" style={{ filter: 'drop-shadow(0 0 8px #22e5ff)' }} />
-            {[0, 1, 2].map(i => <ellipse key={i} className="hud-meridian" style={{ animationDelay: `${-i * 2.6}s` }} cx="500" cy="350" rx="108" ry="108" fill="none" stroke="rgba(34,229,255,.45)" strokeWidth="1" />)}
-            {[-70, -35, 0, 35, 70].map(dy => <ellipse key={dy} cx="500" cy={350 + dy} rx={Math.sqrt(108 * 108 - dy * dy)} ry="9" fill="none" stroke="rgba(34,229,255,.22)" strokeWidth=".8" />)}
-
-            {/* Halqalar */}
-            <g className="hud-spin" style={{ transformOrigin: '500px 350px' }}>
-                <circle cx="500" cy="350" r="135" fill="none" stroke="rgba(34,229,255,.4)" strokeWidth="1.2" strokeDasharray="2 6" />
-                <path d={arcPath(500, 350, 135, -30, 40)} fill="none" stroke="#22e5ff" strokeWidth="3" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px #22e5ff)' }} />
-            </g>
-            <g className="hud-spin-rev" style={{ transformOrigin: '500px 350px' }}>
-                <circle cx="500" cy="350" r="160" fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="6" strokeDasharray="1.5 7" />
-                <path d={arcPath(500, 350, 160, 150, 215)} fill="none" stroke="#ff4d6d" strokeWidth="3" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px #ff4d6d)' }} />
-            </g>
-            <path d={arcPath(500, 350, 190, 195, 345)} fill="none" stroke="#ff4d6d" strokeWidth="9" strokeDasharray="2.5 6" opacity=".85" className="hud-pulse" />
-            <path d={arcPath(500, 350, 232, 150, 210)} fill="none" stroke="#2effc4" strokeWidth="2" opacity=".7" />
-            <path d={arcPath(500, 350, 232, 330, 390)} fill="none" stroke="#2effc4" strokeWidth="2" opacity=".7" />
-
-            {/* Katta qizil yoy + uchidagi nuqtalar */}
-            <path d={arcPath(500, 350, 300, 162, 378)} fill="none" stroke="#ff4d6d" strokeWidth="2.5" style={{ filter: 'drop-shadow(0 0 8px #ff4d6d)' }} />
-            {[162, 378].map(a => <circle key={a} cx={500 + 300 * Math.cos(a * Math.PI / 180)} cy={350 + 300 * Math.sin(a * Math.PI / 180)} r="6" fill="#ff4d6d" className="hud-pulse" style={{ filter: 'drop-shadow(0 0 8px #ff4d6d)' }} />)}
-            <path d={arcPath(500, 350, 330, 110, 160)} fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="5" />
-            <path d={arcPath(500, 350, 330, 20, 70)} fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="5" />
-            {[0, 1, 2, 3].map(i => <circle key={i} cx={460 + i * 27} cy="62" r="9" fill="none" stroke="rgba(34,229,255,.5)" strokeWidth="1.2" />)}
-
-            {/* Tepa-chap: kichik tarmoq globusi */}
-            <g transform="translate(95 95)">
-                <circle r="52" fill="none" stroke="rgba(79,125,255,.55)" strokeWidth="2" strokeDasharray="1 5" />
-                <circle r="40" fill="none" stroke="#22e5ff" strokeWidth="1.2" />
-                <g className="hud-spin"><path d={arcPath(0, 0, 47, 200, 330)} fill="none" stroke="#ff4d6d" strokeWidth="4" strokeLinecap="round" /></g>
-                <circle r="26" fill="url(#hx)" stroke="#2effc4" strokeWidth="1.2" />
-                <g stroke="rgba(34,229,255,.8)" strokeWidth=".8" className="hud-flicker">
-                    {NET_NODES.map((p, i) => NET_NODES.slice(i + 1).map((q, j) => (i + j) % 2 === 0 ? <line key={`${i}-${j}`} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} /> : null))}
-                </g>
-                {NET_NODES.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.2" fill="#22e5ff" />)}
-            </g>
-
-            {/* Chap: kontur chiziqlar va grafik */}
-            <g transform="translate(20 210)" opacity=".7" fill="none" stroke="rgba(79,125,255,.7)" strokeWidth="1">
-                <rect width="130" height="85" stroke="rgba(34,229,255,.35)" />
-                {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M0,${14 + i * 12} q30,${-14 + i * 3} 60,0 t70,${i % 2 ? 6 : -6}`} />)}
-            </g>
-            <polyline className="hud-line" points={Array.from({ length: 24 }, (_, i) => `${20 + i * 5.5},${340 - Math.abs(Math.sin(i * 1.3)) * 22 - (i % 4) * 3}`).join(' ')} fill="none" stroke="#3b5bff" strokeWidth="2" />
-
-            {/* Past: 4 ta kichik globus halqasi */}
-            {[0, 1, 2, 3].map(i => (
-                <g key={i} transform={`translate(${400 + i * 66} 640)`}>
-                    <circle r="26" fill="none" stroke="rgba(79,125,255,.8)" strokeWidth="4" />
-                    <g className={i % 2 ? 'hud-spin-rev' : 'hud-spin'}><path d={arcPath(0, 0, 26, 220, 340)} fill="none" stroke="#22e5ff" strokeWidth="4" strokeLinecap="round" /></g>
-                    <circle r="15" fill="url(#hx)" stroke="#22e5ff" strokeWidth="1" />
-                </g>
-            ))}
-
-            {/* Past-chap va past-o'ng: olti burchaklar */}
-            {[[300, 625], [322, 612], [322, 638], [344, 625]].map(([x, y], i) => <polygon key={i} points={hexPts(x, y, 11)} fill="rgba(34,229,255,.12)" stroke="#22e5ff" strokeWidth="1" className="hud-flicker" style={{ animationDelay: `${i * .5}s` }} />)}
-            {[[700, 612], [722, 625], [744, 612], [722, 600], [744, 638]].map(([x, y], i) => <polygon key={i} points={hexPts(x, y, 11)} fill="rgba(79,125,255,.15)" stroke="#4f7dff" strokeWidth="1" className="hud-flicker" style={{ animationDelay: `${i * .4}s` }} />)}
-
-            {/* O'ng tepa: nuqtali dunyo xaritasi */}
-            <g transform="translate(790 48) scale(.62)" opacity=".85" style={{ filter: 'drop-shadow(0 0 4px rgba(46,255,196,.5))' }}>
-                <clipPath id="wm">{[...CONT, ...WORLD_EXTRA].map((d, i) => <path key={i} d={d} />)}</clipPath>
-                <g transform="translate(120 100)" clipPath="url(#wm)"><rect x="-140" y="-120" width="320" height="240" fill="url(#dt)" /></g>
-            </g>
-            <g transform="translate(760 40)" fill="none" stroke="rgba(46,255,196,.6)" strokeWidth="1.5"><path d="M0,14 V0 H14" /><path d="M215,86 V100 H201" /></g>
-
-            {/* Chap: nuqtalar ustuni va pastdagi xira globus */}
-            {[0, 1, 2, 3, 4].map(i => <circle key={i} cx="177" cy={248 + i * 15} r={i > 2 ? 3.2 : 2.6} fill="#4f7dff" className="hud-flicker" style={{ animationDelay: `${i * .3}s` }} />)}
-            <g transform="translate(78 438)">
-                <circle r="42" fill="rgba(2,24,60,.7)" stroke="rgba(46,255,196,.35)" strokeWidth="1.2" />
-                <circle r="42" fill="url(#hx)" opacity=".3" />
-                <circle r="52" fill="none" stroke="rgba(79,125,255,.5)" strokeWidth="1" strokeDasharray="2 5" className="hud-spin" style={{ transformOrigin: '0 0', transformBox: 'view-box' }} />
-            </g>
-
-            {/* Konnektor chiziqlar (panellarni halqaga ulaydi) */}
-            <g fill="none" stroke="rgba(79,125,255,.55)" strokeWidth="1.2">
-                <polyline points="112,88 200,88 232,122" /><polyline points="888,88 800,88 770,122" />
-                <polyline points="20,330 120,330 160,300" /><polyline points="20,588 150,588 190,560" />
-                <polyline points="980,540 850,540 800,505" /><polyline points="820,400 780,400 750,372" />
-            </g>
-
-            {/* O'ng: kvadratlar ro'yxati, aylanalar qatori, DATA yozuvi */}
-            {[0, 1, 2, 3, 4, 5].map(i => <rect key={i} x="612" y={248 + i * 22} width="7" height="7" fill="none" stroke={i < 2 ? '#22e5ff' : 'rgba(46,255,196,.7)'} strokeWidth="1.2" />)}
-            {[0, 1, 2, 3].map(i => <circle key={i} cx={862 + i * 22} cy="188" r="7" fill="none" stroke="rgba(79,125,255,.7)" strokeWidth="1.5" />)}
-            <text x="916" y="558" fill="rgba(79,125,255,.8)" fontSize="11" fontFamily="JetBrains Mono, monospace" letterSpacing="2">DATA</text>
-            <g transform="translate(790 540)" fill="rgba(34,229,255,.12)" stroke="#22e5ff" strokeWidth="1">
-                {[0, 1, 2].map(i => <path key={i} d={`M${i * 36},0 h14 l8,8 v20 h-22 z`} className="hud-flicker" style={{ animationDelay: `${i * .6}s` }} />)}
-            </g>
-
-            {/* Past o'rtada: pufakchalar */}
-            <g fill="#3b5bff"><circle cx="478" cy="684" r="7" /><circle cx="496" cy="676" r="5" fill="#22e5ff" /><circle cx="490" cy="694" r="4" /><circle cx="506" cy="690" r="3" fill="#4f7dff" /></g>
-
-            {/* O'ng: spektr */}
-            <g transform="translate(790 300)">
-                {HUD_BARS.map((b, i) => <rect key={i} className="hud-bar" x={i * 6} y={-b.h} width="2.4" height={b.h * 2} fill="#3b5bff" style={{ animationDelay: `${-b.d}s`, transformOrigin: `${i * 6}px 0px` }} />)}
-            </g>
-            <g transform="translate(790 160)" fill="none" stroke="rgba(79,125,255,.6)">
-                <rect width="100" height="6" /><rect y="14" width="60" height="6" /><rect x="70" y="14" width="30" height="6" stroke="#22e5ff" />
-                <rect y="150" width="40" height="5" stroke="#ff4d6d" /><rect x="46" y="150" width="30" height="5" stroke="#22e5ff" />
-            </g>
-            <g transform="translate(790 470)" fill="none" stroke="rgba(79,125,255,.6)">
-                {[0, 1, 2].map(i => <g key={i}><rect x={i * 36} width="22" height="30" /><rect x={i * 36} y="44" width="22" height="30" stroke="#22e5ff" /></g>)}
-            </g>
-        </svg>
-    );
-}
 
 function Sparkline({ values, color }) {
     const w = 140, h = 40;
@@ -319,60 +126,6 @@ function Donut({ items, total, centerLabel }) {
             <text x="70" y="68" textAnchor="middle" fontSize="22" fontWeight="700" style={{ fill: 'var(--strong)' }}>{total}</text>
             <text x="70" y="86" textAnchor="middle" fontSize="11" style={{ fill: 'var(--axis)' }}>{centerLabel}</text>
         </svg>
-    );
-}
-
-// Musiqa mavzusi orqa foni: skripka kaliti, naushnik, suzuvchi notalar va equalizer
-function MusicBg() {
-    const notes = [[8, 0, 16], [22, 3.5, 22], [37, 1.8, 14], [52, 5, 20], [66, 2.6, 17], [78, 6.2, 24], [90, 4.2, 15], [14, 7.5, 18]];
-    return (
-        <div className="mu-bg" aria-hidden="true">
-            <i className="mu-pulse" />
-            <i className="mu-orb o1" /><i className="mu-orb o2" /><i className="mu-orb o3" />
-            <svg className="mu-clef" viewBox="0 0 100 250" fill="none">
-                <defs>
-                    <linearGradient id="muG" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor="#22d3ee" /><stop offset=".4" stopColor="#8b5cf6" /><stop offset=".7" stopColor="#ff4fd8" /><stop offset="1" stopColor="#ffb347" />
-                    </linearGradient>
-                </defs>
-                <g stroke="url(#muG)" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M50 62 C40 40 48 14 60 8 C72 14 76 40 62 66 C48 92 22 112 22 150 C22 182 76 190 80 154 C83 124 44 118 34 144 C28 164 50 172 56 156" />
-                    <path d="M50 62 L52 200 C52 232 30 240 28 222" />
-                </g>
-                <circle cx="29" cy="222" r="6" fill="url(#muG)" />
-            </svg>
-            <svg className="mu-phones" viewBox="0 0 240 200" fill="none">
-                <path d="M30 120 C30 20 210 20 210 120" stroke="url(#muG)" strokeWidth="10" strokeLinecap="round" />
-                <rect x="12" y="100" width="46" height="84" rx="20" fill="url(#muG)" />
-                <rect x="182" y="100" width="46" height="84" rx="20" fill="url(#muG)" />
-                <rect x="22" y="116" width="16" height="52" rx="8" fill="#12041f" opacity=".5" />
-                <rect x="202" y="116" width="16" height="52" rx="8" fill="#12041f" opacity=".5" />
-            </svg>
-            {notes.map(([x, d, sz], i) => (
-                <svg key={i} className="mu-note" viewBox="0 0 24 32" style={{ left: `${x}%`, width: sz, animationDelay: `${-d}s`, animationDuration: `${14 + (i % 4) * 3}s`, color: ['#ff4fd8', '#22d3ee', '#ffb347', '#a78bfa'][i % 4] }}>
-                    {i % 2 ? <path fill="currentColor" d="M9 3v17.2A5 5 0 1 0 12 25V9l10-2V3z" /> : <path fill="currentColor" d="M14 2v16.2A5 5 0 1 0 17 23V8c3 1 5 3 5 7 2-6-1-11-8-13z" />}
-                </svg>
-            ))}
-            <div className="mu-eq">{Array.from({ length: 56 }, (_, i) => <b key={i} style={{ '--d': `${(i * 137 % 100) / 100 * -1.6}s`, '--s': `${0.7 + (i * 53 % 70) / 100}s`, '--h': `${30 + (i * 29 % 60)}%` }} />)}</div>
-        </div>
-    );
-}
-
-// Daftar mavzusi orqa foni: chetdagi yozuvlar (doodle), uchib o'tuvchi qog'oz samolyot, qalam
-function DaftarBg() {
-    const notes = [['a² + b² = c²', 6, 78, -6], ['5 ✓', 74, 86, 5], ['E = mc²', 88, 22, 4], ['Ajoyib!', 60, 92, -4], ['2 × 2 = 4', 18, 88, 3], ['★', 94, 60, 8], ['A+', 42, 94, -3]];
-    return (
-        <div className="df-bg" aria-hidden="true">
-            {notes.map(([t, x, y, r], i) => <span key={i} className="df-doodle" style={{ left: `${x}%`, top: `${y}%`, '--r': `${r}deg`, animationDelay: `${-i * 1.3}s`, color: i % 2 ? '#d6403f' : '#2f54d6' }}>{t}</span>)}
-            <svg className="df-plane" viewBox="0 0 64 40" fill="none" stroke="#2f54d6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
-                <path d="M2 18 L62 2 L40 38 L30 24 Z" fill="#fffef8" /><path d="M30 24 L62 2" /><path d="M30 24 L28 34 L36 28" />
-            </svg>
-            <svg className="df-pencil" viewBox="0 0 120 24" fill="none">
-                <path d="M2 12 L22 2 H104 V22 H22 Z" fill="#f4c542" stroke="#2f54d6" strokeWidth="2" strokeLinejoin="round" />
-                <path d="M2 12 L22 2 V22 Z" fill="#f2dcb3" stroke="#2f54d6" strokeWidth="2" strokeLinejoin="round" />
-                <path d="M2 12 L9 8.5 V15.5 Z" fill="#2f54d6" /><rect x="104" y="2" width="14" height="20" rx="3" fill="#ef7f8b" stroke="#2f54d6" strokeWidth="2" />
-            </svg>
-        </div>
     );
 }
 
