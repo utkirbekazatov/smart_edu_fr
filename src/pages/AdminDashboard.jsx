@@ -165,6 +165,9 @@ function AdminDashboard() {
     const [showPw, setShowPw] = useState(false);
     const [tFilter, setTFilter] = useState('all');
     const [cFilter, setCFilter] = useState('all');
+    const [cSort, setCSort] = useState('name');
+    const [drawer, setDrawer] = useState(null);
+    const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
     const acctRef = useRef(null);
@@ -346,7 +349,7 @@ function AdminDashboard() {
     }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -516,6 +519,7 @@ function AdminDashboard() {
     );
 
     const Empty = ({ text }) => <div className="empty">{text}</div>;
+    const code = (pre, id) => `${pre}-${String(id).padStart(4, '0')}`;
 
     const PageHead = ({ title, sub, action }) => (
         <div className="page-head">
@@ -713,7 +717,6 @@ function AdminDashboard() {
                 <button className="btn primary" onClick={onAdd}><Plus size={17} /> {addLabel}</button>
             </div>
         );
-        const code = (pre, id) => `${pre}-${String(id).padStart(4, '0')}`;
 
         if (page === 'teachers') {
             const withCount = teachers.map(t => ({ ...t, n: groups.filter(g => g.teacher_id === t.id).length }));
@@ -748,24 +751,37 @@ function AdminDashboard() {
                 const gs = groups.filter(g => g.course_id === c.id);
                 return { ...c, n: gs.length, tNames: [...new Set(gs.map(g => g.teacher?.name).filter(Boolean))] };
             });
+            const weekAgo = Date.now() - 7 * 864e5;
+            const isNew = (c) => c.created_at && new Date(c.created_at).getTime() >= weekAgo;
+            const popular = rows.filter(c => c.n >= 3).length;
+            const empty = rows.filter(c => c.n === 0).length;
+            const fresh = rows.filter(isNew).length;
             const withG = rows.filter(c => c.n > 0).length;
-            const list = rows.filter(c => match(c.name) && (cFilter === 'all' || (cFilter === 'with' ? c.n > 0 : c.n === 0)));
+            const passF = (c) => cFilter === 'all' || (cFilter === 'pop' ? c.n >= 3 : cFilter === 'none' ? c.n === 0 : isNew(c));
+            const sorters = { name: (a, b) => a.name.localeCompare(b.name), priceUp: (a, b) => a.price - b.price, priceDown: (a, b) => b.price - a.price, groups: (a, b) => b.n - a.n, newest: (a, b) => b.id - a.id };
+            const list = rows.filter(c => match(c.name) && passF(c)).sort(sorters[cSort]);
             return (<>
                 <PageHead title="Kurslar" sub={`Jami ${courses.length} ta kurs · oylik narxlar va guruhlar taqsimoti`}
                     action={headBtns(() => download('kurslar.csv', [['ID', 'Kurs', "Narxi (so'm)", 'Guruhlar', "O'qituvchilar"], ...list.map(c => [code('CRS', c.id), c.name, c.price, c.n, c.tNames.join('; ')])]), !list.length, "Kurs qo'shish", () => setModal('course'))} />
                 {miniStats([[BookOpen, '', courses.length, 'Jami kurslar'], [CheckCircle2, 'g', withG, 'Guruhi bor kurslar'], [Wallet, 'y', `${money(stats.avgPrice)} so'm`, "O'rtacha oylik narx"]])}
                 <div className="card">
-                    {filterBar([['all', 'Barchasi', courses.length], ['with', 'Guruhli', withG], ['none', 'Guruhsiz', courses.length - withG]], cFilter, setCFilter, 'Kurs nomi...')}
+                    <div className="filter-bar">
+                        <div className="seg">{[['all', 'Barchasi', courses.length], ['pop', 'Ommabop (3+ guruh)', popular], ['none', 'Guruhsiz', empty], ['new', 'Yangi (7 kun)', fresh]].map(([id, l, n]) => <button key={id} className={cFilter === id ? 'on' : ''} onClick={() => setCFilter(id)}>{l} <em>{n}</em></button>)}</div>
+                        <select className="sort-sel" value={cSort} onChange={e => setCSort(e.target.value)}>
+                            <option value="name">Nomi (A-Z)</option><option value="priceUp">Narxi: arzonidan</option><option value="priceDown">Narxi: qimmatidan</option><option value="groups">Guruhlar soni</option><option value="newest">Eng yangi</option>
+                        </select>
+                        <div className="search mini"><Search size={15} /><input placeholder="Kurs nomi..." value={query} onChange={e => setQuery(e.target.value)} /></div>
+                    </div>
                     <div className="table-wrap"><table>
                         <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th><th>O'qituvchilar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(c => (
-                            <tr key={c.id}>
+                            <tr key={c.id} className="clickrow" onClick={() => { setDrawer(c.id); setDrawerTab('info'); }}>
                                 <td><div className="person"><span className="avatar sq"><BookOpen size={16} /></span><div className="pn"><b>{c.name}</b><small>ID: {code('CRS', c.id)}</small></div></div></td>
                                 <td><b>{money(c.price)} so'm</b></td>
-                                <td>{c.n ? <button className="linkish" onClick={() => go('groups', c.name)}>{c.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
-                                <td className="muted">{c.tNames.length ? c.tNames.join(', ') : 'Tayinlanmagan'}</td>
+                                <td>{c.n ? <span>{c.n} ta guruh</span> : <span className="muted">0 ta</span>}</td>
+                                <td>{c.tNames.length ? <span className="tchips">{c.tNames.slice(0, 2).map(n => <i key={n}>{n.split(' ').slice(0, 2).join(' ')}</i>)}{c.tNames.length > 2 && <i className="more">+{c.tNames.length - 2}</i>}</span> : <span className="muted">Tayinlanmagan</span>}</td>
                                 <td className="muted">{c.created_at ? timeAgo(c.created_at) : '-'}</td>
-                                <td className="right">
+                                <td className="right" onClick={e => e.stopPropagation()}>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditCourse(c)}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button>
                                 </td>
@@ -1227,6 +1243,45 @@ function AdminDashboard() {
                 </div>
             )}
 
+            {drawer && (() => {
+                const c = courses.find(x => x.id === drawer);
+                if (!c) return null;
+                const gs = groups.filter(g => g.course_id === c.id);
+                const tmap = {};
+                gs.forEach(g => { if (g.teacher) { (tmap[g.teacher.id] = tmap[g.teacher.id] || { t: g.teacher, gs: [] }).gs.push(g); } });
+                const ts = Object.values(tmap);
+                const rowsInfo = [['Kurs ID', code('CRS', c.id)], ['Oylik narx', `${money(c.price)} so'm`], ['Tavsif', c.description || '-'], ['Guruhlar soni', `${gs.length} ta`], ["O'qituvchilar soni", `${ts.length} ta`], ['Oylik tushum (taxminiy)', `${money(c.price * gs.length)} so'm`], ["Qo'shilgan", c.created_at ? timeAgo(c.created_at) : '-']];
+                return (
+                    <div className="drawer-bg" onClick={() => setDrawer(null)}>
+                        <aside className="drawer" onClick={e => e.stopPropagation()}>
+                            <div className="drawer-head">
+                                <h3>{c.name}</h3>
+                                <span className="dbadge">{gs.length ? 'Faol' : 'Guruhsiz'}</span>
+                                <span className="grow" />
+                                <button className="btn ghost sm" onClick={() => { setDrawer(null); openEditCourse(c); }}><Pencil size={14} /> Tahrirlash</button>
+                                <button className="btn danger sm" onClick={() => { setDrawer(null); deleteCourse(c); }}><Trash2 size={14} /> O'chirish</button>
+                                <button className="icon-btn" onClick={() => setDrawer(null)}><X size={18} /></button>
+                            </div>
+                            <div className="dtabs">{[['info', 'Umumiy'], ['groups', `Guruhlar (${gs.length})`], ['teachers', `O'qituvchilar (${ts.length})`]].map(([id, l]) => <button key={id} className={drawerTab === id ? 'on' : ''} onClick={() => setDrawerTab(id)}>{l}</button>)}</div>
+                            <div className="dbody">
+                                {drawerTab === 'info' && <div className="dcard"><h4>Kurs ma'lumotlari</h4>{rowsInfo.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
+                                {drawerTab === 'groups' && (gs.length ? gs.map(g => (
+                                    <div className="dcard dlink" key={g.id} onClick={() => { setDrawer(null); go('groups', g.name); }}>
+                                        <div className="drow"><b>{g.name}</b><span>{String(g.start_time || '').slice(0, 5)}</span></div>
+                                        <div className="drow"><span>{g.teacher?.name || 'Tayinlanmagan'}</span><span>{g.days}</span></div>
+                                    </div>
+                                )) : <Empty text="Bu kursda hali guruh yo'q" />)}
+                                {drawerTab === 'teachers' && (ts.length ? ts.map(({ t, gs: tg }) => (
+                                    <div className="dcard dlink" key={t.id} onClick={() => { setDrawer(null); go('teachers', t.name); }}>
+                                        <div className="drow"><b>{t.name}</b><span>{tg.length} ta guruh</span></div>
+                                        <div className="drow"><span>@{t.username}</span><span>{tg.map(g => g.name).join(', ')}</span></div>
+                                    </div>
+                                )) : <Empty text="O'qituvchi tayinlanmagan" />)}
+                            </div>
+                        </aside>
+                    </div>
+                );
+            })()}
             {confirmDel && (
                 <div className="modal-bg" onClick={() => setConfirmDel(null)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>
