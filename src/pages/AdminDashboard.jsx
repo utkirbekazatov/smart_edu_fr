@@ -8,7 +8,7 @@ import { readCachedCompany, cacheCompany, fetchCompany, saveCompany, inkFor, shr
 import { THEMES, AUTO_THEME, ALL_THEMES, ACCENTS, ORBS, CYBER_PAL, customVars, CyberHud, MusicBg, DaftarBg } from './themeKit';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Music, Plus, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
+    Search, Music, Plus, Pencil, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -268,6 +268,8 @@ function AdminDashboard() {
     const [newCourse, setNewCourse] = useState({ name: '', price: '', description: '' });
     const [newGroup, setNewGroup] = useState({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' });
     const [pw, setPw] = useState({ old_password: '', new_password: '' });
+    const [editId, setEditId] = useState(null);      // tahrirlanayotgan yozuv ID si (null = yangi yaratish)
+    const [confirmDel, setConfirmDel] = useState(null); // { text, warn, onYes }
 
     // Kiber mavzu: katta, tez harakatlanuvchi neon sharlar (konteyner o'lchamiga qarab)
     const orbsBox = useRef(null);
@@ -344,7 +346,7 @@ function AdminDashboard() {
     }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -358,21 +360,27 @@ function AdminDashboard() {
 
     const createUser = async (e) => {
         e.preventDefault();
-        const ok = await run(() => axios.post(`${API}/admin/create-user`, newUser, { headers }),
-            'Profil yaratildi', 'Profil yaratishda xatolik');
-        if (ok) { setModal(returnTo); setReturnTo(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); fetchData(); }
+        const ok = editId
+            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, password: newUser.password || null }, { headers }),
+                "Ma'lumotlar yangilandi", 'Saqlashda xatolik')
+            : await run(() => axios.post(`${API}/admin/create-user`, newUser, { headers }),
+                'Profil yaratildi', 'Profil yaratishda xatolik');
+        if (ok) { setModal(editId ? null : returnTo); setEditId(null); setReturnTo(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); fetchData(); }
     };
     const createCourse = async (e) => {
         e.preventDefault();
-        const ok = await run(() => axios.post(`${API}/admin/courses`, newCourse, { headers }),
-            "Kurs qo'shildi", "Kurs qo'shishda xatolik");
-        if (ok) { setModal(returnTo); setReturnTo(null); setNewCourse({ name: '', price: '', description: '' }); fetchData(); }
+        const ok = editId
+            ? await run(() => axios.put(`${API}/admin/courses/${editId}`, { ...newCourse, price: Number(newCourse.price) }, { headers }), 'Kurs yangilandi', 'Saqlashda xatolik')
+            : await run(() => axios.post(`${API}/admin/courses`, newCourse, { headers }), "Kurs qo'shildi", "Kurs qo'shishda xatolik");
+        if (ok) { setModal(editId ? null : returnTo); setEditId(null); setReturnTo(null); setNewCourse({ name: '', price: '', description: '' }); fetchData(); }
     };
     const createGroup = async (e) => {
         e.preventDefault();
-        const ok = await run(() => axios.post(`${API}/admin/groups`, newGroup, { headers }),
-            'Guruh yaratildi', 'Guruh yaratishda xatolik');
-        if (ok) { setModal(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); fetchData(); }
+        const body = { ...newGroup, start_time: String(newGroup.start_time).slice(0, 5) };
+        const ok = editId
+            ? await run(() => axios.put(`${API}/admin/groups/${editId}`, body, { headers }), 'Guruh yangilandi', 'Saqlashda xatolik')
+            : await run(() => axios.post(`${API}/admin/groups`, newGroup, { headers }), 'Guruh yaratildi', 'Guruh yaratishda xatolik');
+        if (ok) { setModal(null); setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); fetchData(); }
     };
     const resetPassword = async (id, role, name) => {
         const np = prompt(`"${name}" uchun yangi parol (kamida 3 ta belgi):`);
@@ -381,12 +389,27 @@ function AdminDashboard() {
         run(() => axios.post(`${API}/admin/reset-password`, { id, role, new_password: np }, { headers }),
             'Parol yangilandi', 'Parolni yangilashda xatolik');
     };
-    const deleteUser = async (id, role, name) => {
-        if (!confirm(`"${name}" profilini o'chirmoqchimisiz?`)) return;
-        const ok = await run(() => axios.delete(`${API}/admin/users/${role}/${id}`, { headers }),
-            "Profil o'chirildi", "O'chirishda xatolik");
-        if (ok) fetchData();
+    // Tahrirlash oynasini ochish
+    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role }); setModal(role); };
+    const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
+    const openEditGroup = (g) => { setEditId(g.id); setNewGroup({ name: g.name, course_id: g.course_id, teacher_id: g.teacher_id, days: g.days, start_time: String(g.start_time).slice(0, 5) }); setModal('group'); };
+    // O'chirish: dastur ichidagi tasdiqlash oynasi orqali
+    const askDelete = (text, warn, url, okText) => setConfirmDel({
+        text, warn,
+        onYes: async () => {
+            const ok = await run(() => axios.delete(url, { headers }), okText, "O'chirishda xatolik");
+            if (ok) { setConfirmDel(null); fetchData(); }
+        },
+    });
+    const deleteUser = (id, role, name) => {
+        const n = role === 'teacher' ? groups.filter(g => String(g.teacher_id) === String(id)).length : 0;
+        askDelete(`"${name}" profilini o'chirmoqchimisiz?`, n ? `Diqqat: bu o'qituvchining ${n} ta guruhi ham o'chib ketadi.` : '', `${API}/admin/users/${role}/${id}`, "Profil o'chirildi");
     };
+    const deleteCourse = (c) => {
+        const n = groups.filter(g => String(g.course_id) === String(c.id)).length;
+        askDelete(`"${c.name}" kursini o'chirmoqchimisiz?`, n ? `Diqqat: bu kursning ${n} ta guruhi ham o'chib ketadi.` : '', `${API}/admin/courses/${c.id}`, "Kurs o'chirildi");
+    };
+    const deleteGroup = (g) => askDelete(`"${g.name}" guruhini o'chirmoqchimisiz?`, '', `${API}/admin/groups/${g.id}`, "Guruh o'chirildi");
     const changePassword = async (e) => {
         e.preventDefault();
         if (pw.new_password !== pwConfirm) return notify('Yangi parollar bir xil emas', 'err');
@@ -462,7 +485,7 @@ function AdminDashboard() {
     const current = MENU.find(m => m.id === page);
 
     const go = (id, text = '') => { setAcctOpen(false); setCoOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
-    const closeModal = () => { setModal(null); setReturnTo(null); };
+    const closeModal = () => { setModal(null); setReturnTo(null); setEditId(null); setConfirmDel(null); };
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
     const hitGroups = !q ? [] : [
@@ -534,10 +557,10 @@ function AdminDashboard() {
                 <div className="card">
                     <div className="card-head"><h3>Tezkor amallar</h3><span className="tag">CMD</span></div>
                     <div className="quick">
-                        <button onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>
-                        <button onClick={() => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>
-                        <button onClick={() => setModal('course')}><span style={{ background: 'rgba(251,191,36,0.14)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>
-                        <button onClick={() => setModal('group')}><span style={{ background: 'rgba(52,211,153,0.14)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>
+                        <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>
+                        <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>
+                        <button onClick={() => { setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); }}><span style={{ background: 'rgba(251,191,36,0.14)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>
+                        <button onClick={() => { setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); setModal('group'); }}><span style={{ background: 'rgba(52,211,153,0.14)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>
                     </div>
                 </div>
 
@@ -658,6 +681,7 @@ function AdminDashboard() {
                                 <td className="muted">@{u.username}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right">
+                                    <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
                                     <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, 'student', u.name)}><Key size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button>
                                 </td>
@@ -711,6 +735,7 @@ function AdminDashboard() {
                                 <td>{u.n ? <button className="linkish" onClick={() => go('groups', u.name)}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right">
+                                    <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
                                     <button className="icon-btn warn" title="Parolni yangilash" onClick={() => resetPassword(u.id, 'teacher', u.name)}><Key size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button>
                                 </td>
@@ -734,7 +759,7 @@ function AdminDashboard() {
                 <div className="card">
                     {filterBar([['all', 'Barchasi', courses.length], ['with', 'Guruhli', withG], ['none', 'Guruhsiz', courses.length - withG]], cFilter, setCFilter, 'Kurs nomi...')}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th><th>O'qituvchilar</th><th>Qo'shilgan</th></tr></thead>
+                        <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th><th>O'qituvchilar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(c => (
                             <tr key={c.id}>
                                 <td><div className="person"><span className="avatar sq"><BookOpen size={16} /></span><div className="pn"><b>{c.name}</b><small>ID: {code('CRS', c.id)}</small></div></div></td>
@@ -742,8 +767,12 @@ function AdminDashboard() {
                                 <td>{c.n ? <button className="linkish" onClick={() => go('groups', c.name)}>{c.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
                                 <td className="muted">{c.tNames.length ? c.tNames.join(', ') : 'Tayinlanmagan'}</td>
                                 <td className="muted">{c.created_at ? timeAgo(c.created_at) : '-'}</td>
+                                <td className="right">
+                                    <button className="icon-btn" title="Tahrirlash" onClick={() => openEditCourse(c)}><Pencil size={15} /></button>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button>
+                                </td>
                             </tr>
-                        )) : <tr><td colSpan="5"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="6"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
@@ -762,7 +791,7 @@ function AdminDashboard() {
                 <div className="card">
                     {filterBar([['all', 'Barchasi', groups.length], ['today', 'Bugun', todayN], ['toq', 'Toq', toqN], ['juft', 'Juft', juftN]], gFilter, setGFilter, "Guruh, kurs yoki ustoz...")}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>Qo'shilgan</th></tr></thead>
+                        <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(g => (
                             <tr key={g.id}>
                                 <td><div className="person"><span className="avatar sq">{String(g.name).slice(0, 2).toUpperCase()}</span><div className="pn"><b>{g.name}</b><small>ID: {code('GRP', g.id)}</small></div></div></td>
@@ -770,8 +799,12 @@ function AdminDashboard() {
                                 <td>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
                                 <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
                                 <td className="muted">{g.created_at ? timeAgo(g.created_at) : '-'}</td>
+                                <td className="right">
+                                    <button className="icon-btn" title="Tahrirlash" onClick={() => openEditGroup(g)}><Pencil size={15} /></button>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button>
+                                </td>
                             </tr>
-                        )) : <tr><td colSpan="5"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="6"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
@@ -1132,7 +1165,7 @@ function AdminDashboard() {
                 <div className={`modal-bg${modal === 'themes' ? ' themes-bg' : ''}`} onClick={closeModal}>
                     <div className={`modal${modal === 'themes' ? ' themes-modal' : ''}`} onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
-                            <h3>{isUserModal ? (modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? 'Yangi kurs' : modal === 'help' ? 'Tezkor tugmalar' : modal === 'themes' ? 'Mavzular' : 'Yangi guruh'}</h3>
+                            <h3>{isUserModal ? (editId ? (modal === 'student' ? "O'quvchini tahrirlash" : "O'qituvchini tahrirlash") : modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? (editId ? 'Kursni tahrirlash' : 'Yangi kurs') : modal === 'help' ? 'Tezkor tugmalar' : modal === 'themes' ? 'Mavzular' : (editId ? 'Guruhni tahrirlash' : 'Yangi guruh')}</h3>
                             <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
 
@@ -1152,9 +1185,9 @@ function AdminDashboard() {
                                 <label>F.I.SH<input value={newUser.name} onChange={e => setNewUser({ ...newUser, name: e.target.value })} required /></label>
                                 <div className="two">
                                     <label>Login<input value={newUser.username} onChange={e => setNewUser({ ...newUser, username: e.target.value })} required /></label>
-                                    <label>Parol<input type="password" value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required /></label>
+                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId} minLength={editId ? undefined : 3} /></label>
                                 </div>
-                                <button className="btn primary" disabled={busy}>Profilni yaratish</button>
+                                <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : 'Profilni yaratish'}</button>
                             </form>
                         )}
 
@@ -1162,7 +1195,8 @@ function AdminDashboard() {
                             <form className="form" onSubmit={createCourse}>
                                 <label>Nomi<input placeholder="Masalan: Ingliz tili" value={newCourse.name} onChange={e => setNewCourse({ ...newCourse, name: e.target.value })} required /></label>
                                 <label>Narxi (so'm, oyiga)<input type="number" value={newCourse.price} onChange={e => setNewCourse({ ...newCourse, price: e.target.value })} required /></label>
-                                <button className="btn primary" disabled={busy}>Kursni qo'shish</button>
+                                <label>Tavsif (ixtiyoriy)<input placeholder="Kurs haqida qisqacha" value={newCourse.description} onChange={e => setNewCourse({ ...newCourse, description: e.target.value })} /></label>
+                                <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : "Kursni qo'shish"}</button>
                             </form>
                         )}
 
@@ -1188,9 +1222,24 @@ function AdminDashboard() {
                                     <label>Kunlar<input placeholder="Toq / Juft" value={newGroup.days} onChange={e => setNewGroup({ ...newGroup, days: e.target.value })} required /></label>
                                     <label>Boshlanish vaqti<input type="time" value={newGroup.start_time} onChange={e => setNewGroup({ ...newGroup, start_time: e.target.value })} required /></label>
                                 </div>
-                                <button className="btn primary" disabled={busy || !courses.length || !teachers.length}>Guruhni yaratish</button>
+                                <button className="btn primary" disabled={busy || !courses.length || !teachers.length}>{editId ? 'Saqlash' : 'Guruhni yaratish'}</button>
                             </form>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {confirmDel && (
+                <div className="modal-bg" onClick={() => setConfirmDel(null)}>
+                    <div className="modal confirm" onClick={e => e.stopPropagation()}>
+                        <div className="modal-head"><h3>O'chirishni tasdiqlang</h3><button className="icon-btn" onClick={() => setConfirmDel(null)}><X size={18} /></button></div>
+                        <p style={{ margin: '4px 0 6px', fontSize: 15 }}>{confirmDel.text}</p>
+                        {confirmDel.warn && <p className="hint bad" style={{ margin: '0 0 6px' }}>{confirmDel.warn}</p>}
+                        <p className="hint">Bu amalni qaytarib bo'lmaydi.</p>
+                        <div className="two-btn" style={{ marginTop: 14 }}>
+                            <button className="btn ghost" onClick={() => setConfirmDel(null)}>Bekor qilish</button>
+                            <button className="btn danger" disabled={busy} onClick={confirmDel.onYes}><Trash2 size={15} /> O'chirish</button>
+                        </div>
                     </div>
                 </div>
             )}
