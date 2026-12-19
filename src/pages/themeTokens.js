@@ -256,4 +256,7 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .stu-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--t-line,rgba(255,255,255,.08));cursor:pointer}
 .stu-row.on{border-color:var(--t-accent,#38bdf8);background:color-mix(in srgb,var(--t-accent,#38bdf8) 12%,transparent)}
 .stu-row input{accent-color:var(--t-accent,#38bdf8)}
+
+.neo .dbody .search.mini,.dbody .stu-pick,.dbody .stu-row,.dbody .btn{flex:none}
+.dbody .search{height:auto}
 `;
