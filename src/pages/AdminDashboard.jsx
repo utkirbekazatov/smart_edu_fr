@@ -408,9 +408,12 @@ function AdminDashboard() {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
+    const lastRes = useRef(null);
+    const [inviteInfo, setInviteInfo] = useState(null);
+    const showInvite = (inv, name) => { if (inv) setInviteInfo({ ...inv, name }); };
     const run = async (fn, okText, errText) => {
         setBusy(true);
-        try { await fn(); notify(okText); return true; }
+        try { lastRes.current = await fn(); notify(okText); return true; }
         catch (e) { notify(e.response?.data?.message || errText, 'err'); return false; }
         finally { setBusy(false); }
     };
@@ -418,11 +421,11 @@ function AdminDashboard() {
     const createUser = async (e) => {
         e.preventDefault();
         const ok = editId
-            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, password: newUser.password || null, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
+            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, email: newUser.email || null, password: newUser.password || null, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
                 "Ma'lumotlar yangilandi", 'Saqlashda xatolik')
-            : await run(() => axios.post(`${API}/admin/create-user`, newUser, { headers }),
+            : await run(() => axios.post(`${API}/admin/create-user`, { ...newUser, password: newUser.password || null, email: newUser.email || null }, { headers }),
                 'Profil yaratildi', 'Profil yaratishda xatolik');
-        if (ok) { setModal(editId ? null : returnTo); setEditId(null); setReturnTo(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); fetchData(); }
+        if (ok) { if (!editId) showInvite(lastRes.current?.data?.invite, newUser.name); setModal(editId ? null : returnTo); setEditId(null); setReturnTo(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'student' }); fetchData(); }
     };
     const createCourse = async (e) => {
         e.preventDefault();
@@ -467,14 +470,18 @@ function AdminDashboard() {
     const saveStaff = async (e) => {
         e.preventDefault();
         const rp = roles.find(r => String(r.id) === String(newStaff.role_id))?.permissions || [];
-        const body = { name: newStaff.name, username: newStaff.username, role_id: newStaff.role_id || null, password: newStaff.password || null, permissions: sameSet(newStaff.permissions || [], rp) ? null : newStaff.permissions };
+        const body = { name: newStaff.name, username: newStaff.username, email: newStaff.email || null, role_id: newStaff.role_id || null, password: newStaff.password || null, permissions: sameSet(newStaff.permissions || [], rp) ? null : newStaff.permissions };
         const ok = editId
             ? await run(() => axios.put(`${API}/admin/staff/${editId}`, body, { headers }), 'Xodim yangilandi', 'Saqlashda xatolik')
-            : await run(() => axios.post(`${API}/admin/staff`, { ...body, password: newStaff.password }, { headers }), "Xodim qo'shildi", "Xodim qo'shishda xatolik");
-        if (ok) { setModal(null); setEditId(null); loadStaff(); }
+            : await run(() => axios.post(`${API}/admin/staff`, { ...body, password: newStaff.password || null }, { headers }), "Xodim qo'shildi", "Xodim qo'shishda xatolik");
+        if (ok) { if (!editId) showInvite(lastRes.current?.data?.invite, newStaff.name); setModal(null); setEditId(null); loadStaff(); }
+    };
+    const resendInvite = async (kind, u) => {
+        const ok = await run(() => axios.post(`${API}/admin/invite/${kind}/${u.id}`, u.email ? {} : { email: window.prompt('Email manzilini kiriting') }, { headers }), 'Taklif tayyorlandi', 'Taklif yuborilmadi');
+        if (ok) { showInvite(lastRes.current?.data, u.name); loadStaff(); }
     };
     const togglePerm = (perm) => setNewRole({ ...newRole, permissions: togglePermList(newRole.permissions, perm) });
-    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role, role_id: u.role_id || '', permissions: effPerms(u, role === 'teacher' ? TEACHER_DEFAULT : []) }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
+    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', email: u.email || '', role, role_id: u.role_id || '', permissions: effPerms(u, role === 'teacher' ? TEACHER_DEFAULT : []) }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
     const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
     const putGroupStudents = async (g, ids, okText) => {
@@ -964,7 +971,7 @@ function AdminDashboard() {
                         <thead><tr><th>Ism</th><th>Login</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{(staffList.length || teachers.length) ? [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))].map(u => (
                             <tr key={`${u.kind}-${u.id}`}>
-                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b></div></div></td>
+                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b>{u.invite_pending && <small className="indiv">Taklif kutilmoqda</small>}</div></div></td>
                                 <td className="muted">@{u.username}</td>
                                 <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : (() => {
                                     const base = u.role?.permissions ?? (u.kind === 'teacher' ? TEACHER_DEFAULT : []);
@@ -974,8 +981,9 @@ function AdminDashboard() {
                                 })()}</td>
                                 <td className="right">
                                     {u.kind === 'owner' && <span className="muted" title="Owner akkauntini o'zgartirib bo'lmaydi">—</span>}
+                                    {(u.kind === 'staff' || u.kind === 'teacher') && (u.invite_pending || u.email) && <button className="icon-btn" title="Taklifni qayta yuborish" onClick={() => resendInvite(u.kind, u)}><Send size={15} /></button>}
                                     {u.kind === 'staff' && <>
-                                        <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, password: '', role_id: u.role_id || '', permissions: effPerms(u) }); setModal('staff'); }}><Pencil size={15} /></button>
+                                        <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, email: u.email || '', password: '', role_id: u.role_id || '', permissions: effPerms(u) }); setModal('staff'); }}><Pencil size={15} /></button>
                                         <button className="icon-btn danger" title="O'chirish" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button></>}
                                     {u.kind === 'teacher' && <>
                                         <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
@@ -1366,8 +1374,9 @@ function AdminDashboard() {
                                 <label>F.I.SH<input value={newUser.name} onChange={e => setNewUser({ ...newUser, name: e.target.value })} required /></label>
                                 <div className="two">
                                     <label>Login<input value={newUser.username} onChange={e => setNewUser({ ...newUser, username: e.target.value })} required /></label>
-                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId} minLength={editId ? undefined : 3} /></label>
+                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol (email bo\'lmasa)'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : 'Email kiritsangiz shart emas'} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId && !newUser.email} minLength={3} /></label>
                                 </div>
+                                <label>Email{!editId && ' (taklif uchun)'}<input type="email" placeholder="ism@gmail.com" value={newUser.email || ''} onChange={e => setNewUser({ ...newUser, email: e.target.value })} /></label>
                                 {newUser.role === 'teacher' && isOwner && (
                                     <label>Rol va ruxsatlar
                                         <select value={newUser.role_id || ''} onChange={e => setNewUser({ ...newUser, role_id: e.target.value, permissions: roles.find(r => String(r.id) === e.target.value)?.permissions || TEACHER_DEFAULT })}>
@@ -1403,8 +1412,10 @@ function AdminDashboard() {
                                 <label>F.I.SH<input value={newStaff.name} onChange={e => setNewStaff({ ...newStaff, name: e.target.value })} required /></label>
                                 <div className="two">
                                     <label>Login<input value={newStaff.username} onChange={e => setNewStaff({ ...newStaff, username: e.target.value })} required /></label>
-                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="text" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} required={!editId} /></label>
+                                    <label>Email<input type="email" placeholder="xodim@gmail.com" value={newStaff.email || ''} onChange={e => setNewStaff({ ...newStaff, email: e.target.value })} required={!editId} /></label>
                                 </div>
+                                {editId ? <label>Yangi parol (ixtiyoriy)<input type="text" placeholder="Bo'sh qoldirsangiz o'zgarmaydi" value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} /></label>
+                                    : <p className="hint">Xodimga email orqali taklif havolasi yuboriladi. Parolni u o'zi o'rnatadi.</p>}
                                 {!newStaff.owner && <label>Rol
                                     <select value={newStaff.role_id} onChange={e => setNewStaff({ ...newStaff, role_id: e.target.value, permissions: roles.find(r => String(r.id) === e.target.value)?.permissions || [] })} required>
                                         <option value="">Rolni tanlang</option>
@@ -1414,7 +1425,7 @@ function AdminDashboard() {
                                 {!newStaff.owner && <><span className="hint">Ruxsatlar (rol tanlansa o'zi to'ldiriladi, keyin shu odamga alohida o'zgartirish mumkin):</span>
                                     <PermMatrix value={newStaff.permissions || []} onChange={permissions => setNewStaff({ ...newStaff, permissions })} /></>}
                                 {!roles.length && !newStaff.owner && <p className="hint bad">Avval "Rol qo'shish" orqali rol yarating.</p>}
-                                <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : "Xodimni qo'shish"}</button>
+                                <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : 'Taklif yuborish'}</button>
                             </form>
                         )}
 
@@ -1584,6 +1595,22 @@ function AdminDashboard() {
                     </div>
                 );
             })()}
+            {inviteInfo && (
+                <div className="modal-bg" style={{ zIndex: 120 }} onClick={() => setInviteInfo(null)}>
+                    <div className="modal confirm" onClick={e => e.stopPropagation()}>
+                        <div className="modal-head"><h3>Taklif tayyor</h3><button className="icon-btn" onClick={() => setInviteInfo(null)}><X size={18} /></button></div>
+                        {inviteInfo.mail_sent
+                            ? <p style={{ margin: '4px 0 10px', fontSize: 15 }}><b>{inviteInfo.name}</b> ga <b>{inviteInfo.email}</b> manziliga taklif yuborildi. U havola orqali parolini o'zi o'rnatadi.</p>
+                            : <p className="hint bad" style={{ margin: '4px 0 10px' }}>{inviteInfo.email ? "Email yuborilmadi (pochta xizmati sozlanmagan bo'lishi mumkin)." : "Email kiritilmagan."} Havolani o'zingiz {inviteInfo.name} ga yuboring:</p>}
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <input readOnly value={inviteInfo.invite_url} onFocus={e => e.target.select()} style={{ flex: 1, minWidth: 0, background: 'rgba(255,255,255,.05)', color: 'inherit', border: '1px solid rgba(255,255,255,.14)', borderRadius: 10, padding: '9px 12px', font: 'inherit', fontSize: 13 }} />
+                            <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(inviteInfo.invite_url); notify('Havola nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Nusxalash</button>
+                        </div>
+                        <p className="hint" style={{ marginTop: 10 }}>Havola 72 soat amal qiladi.</p>
+                    </div>
+                </div>
+            )}
+
             {confirmDiscard && (
                 <div className="modal-bg" style={{ zIndex: 120 }} onClick={() => setConfirmDiscard(false)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>
