@@ -168,6 +168,7 @@ function AdminDashboard() {
     const [cSort, setCSort] = useState('name');
     const [drawer, setDrawer] = useState(null);
     const [gDrawer, setGDrawer] = useState(null);
+    const [pDrawer, setPDrawer] = useState(null);
     const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
@@ -350,7 +351,7 @@ function AdminDashboard() {
     }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setGDrawer(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setPDrawer(null); setGDrawer(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -686,12 +687,12 @@ function AdminDashboard() {
                     <div className="table-wrap"><table>
                         <thead><tr><th>Ism</th><th>Login</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
-                            <tr key={u.id}>
+                            <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'student', id: u.id, tab: 'info' })}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: STU-{String(u.id).padStart(4, '0')}</small></div></div></td>
                                 <td className="muted">@{u.username}</td>
                                 <td>{(() => { const mine = groups.filter(g => (g.students || []).some(x => x.id === u.id)); return mine.length ? <span className="tchips">{mine.slice(0, 2).map(g => <i key={g.id}>{g.name}</i>)}{mine.length > 2 && <i className="more">+{mine.length - 2}</i>}</span> : <span className="muted">Guruhsiz</span>; })()}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
-                                <td className="right">
+                                <td className="right" onClick={e => e.stopPropagation()}>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button>
                                 </td>
@@ -738,12 +739,12 @@ function AdminDashboard() {
                     <div className="table-wrap"><table>
                         <thead><tr><th>Ism</th><th>Login</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
-                            <tr key={u.id}>
+                            <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'teacher', id: u.id, tab: 'info' })}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: {code('TCH', u.id)}</small></div></div></td>
                                 <td className="muted">@{u.username}</td>
-                                <td>{u.n ? <button className="linkish" onClick={() => go('groups', u.name)}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
+                                <td>{u.n ? <button className="linkish" onClick={e => { e.stopPropagation(); go('groups', u.name); }}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
-                                <td className="right">
+                                <td className="right" onClick={e => e.stopPropagation()}>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button>
                                 </td>
@@ -816,8 +817,8 @@ function AdminDashboard() {
                         <tbody>{list.length ? list.map(g => (
                             <tr key={g.id} className="clickrow" onClick={() => openGroupDrawer(g)}>
                                 <td><div className="person"><span className="avatar sq">{String(g.name).slice(0, 2).toUpperCase()}</span><div className="pn"><b>{g.name}</b><small>ID: {code('GRP', g.id)}</small></div></div></td>
-                                <td onClick={e => e.stopPropagation()}>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
-                                <td onClick={e => e.stopPropagation()}>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
+                                <td>{g.course?.name ? <button className="linkish" onClick={e => { e.stopPropagation(); go('courses', g.course.name); }}>{g.course.name}</button> : '-'}</td>
+                                <td>{g.teacher?.name ? <button className="linkish" onClick={e => { e.stopPropagation(); go('teachers', g.teacher.name); }}>{g.teacher.name}</button> : '-'}</td>
                                 <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
                                 <td><span className="chip"><Users size={13} /> {g.students_count ?? (g.students || []).length} ta</span></td>
                                 <td className="right" onClick={e => e.stopPropagation()}>
@@ -1331,6 +1332,48 @@ function AdminDashboard() {
                                     )) : <Empty text={students.length ? "Qo'shiladigan o'quvchi qolmadi" : "Avval o'quvchi qo'shing"} />}</div>
                                     <button className="btn primary" disabled={busy || !gDrawer.add.size} onClick={() => putGroupStudents(g, [...memIds, ...gDrawer.add], `${gDrawer.add.size} ta o'quvchi qo'shildi`)}><Plus size={15} /> Qo'shish ({gDrawer.add.size})</button>
                                 </>)}
+                            </div>
+                        </aside>
+                    </div>
+                );
+            })()}
+            {pDrawer && (() => {
+                const isT = pDrawer.role === 'teacher';
+                const u = (isT ? teachers : students).find(x => x.id === pDrawer.id);
+                if (!u) return null;
+                const mine = isT ? groups.filter(g => String(g.teacher_id) === String(u.id)) : groups.filter(g => (g.students || []).some(x => x.id === u.id));
+                const stuMap = {};
+                if (isT) mine.forEach(g => (g.students || []).forEach(x => { (stuMap[x.id] = stuMap[x.id] || { ...x, gs: [] }).gs.push(g.name); }));
+                const stus = Object.values(stuMap);
+                const courseNames = [...new Set(mine.map(g => g.course?.name).filter(Boolean))];
+                const setT = (tab) => setPDrawer({ ...pDrawer, tab });
+                const info = isT
+                    ? [['ID', code('TCH', u.id)], ['Login', `@${u.username}`], ['Guruhlar soni', `${mine.length} ta`], ["O'quvchilar soni", `${stus.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']]
+                    : [['ID', code('STU', u.id)], ['Login', `@${u.username}`], ['Guruhlar soni', `${mine.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']];
+                const tabs = isT ? [['info', 'Umumiy'], ['groups', `Guruhlar (${mine.length})`], ['students', `O'quvchilar (${stus.length})`]] : [['info', 'Umumiy'], ['groups', `Guruhlar (${mine.length})`]];
+                return (
+                    <div className="drawer-bg" onClick={() => setPDrawer(null)}>
+                        <aside className="drawer" onClick={e => e.stopPropagation()}>
+                            <div className="drawer-head">
+                                <h3>{u.name}</h3>
+                                <span className="dbadge">{isT ? "O'qituvchi" : "O'quvchi"}</span>
+                                <span className="grow" />
+                                <button className="btn ghost sm" onClick={() => { setPDrawer(null); openEditUser(u, pDrawer.role); }}><Pencil size={14} /> Tahrirlash</button>
+                                <button className="btn danger sm" onClick={() => { setPDrawer(null); deleteUser(u.id, pDrawer.role, u.name); }}><Trash2 size={14} /> O'chirish</button>
+                                <button className="icon-btn" onClick={() => setPDrawer(null)}><X size={18} /></button>
+                            </div>
+                            <div className="dtabs">{tabs.map(([id, l]) => <button key={id} className={pDrawer.tab === id ? 'on' : ''} onClick={() => setT(id)}>{l}</button>)}</div>
+                            <div className="dbody">
+                                {pDrawer.tab === 'info' && <div className="dcard"><h4>{isT ? "O'qituvchi" : "O'quvchi"} ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
+                                {pDrawer.tab === 'groups' && (mine.length ? mine.map(g => (
+                                    <div className="dcard dlink" key={g.id} onClick={() => { setPDrawer(null); openGroupDrawer(g); setPage('groups'); }}>
+                                        <div className="drow"><b>{g.name}</b><span>{g.course?.name || '-'}</span></div>
+                                        <div className="drow"><span>{isT ? `${g.students_count ?? (g.students || []).length} ta o'quvchi` : (g.teacher?.name || 'Tayinlanmagan')}</span><span>{g.days} · {String(g.start_time || '').slice(0, 5)}</span></div>
+                                    </div>
+                                )) : <Empty text={isT ? "Guruh biriktirilmagan" : "Hali guruhga qo'shilmagan"} />)}
+                                {pDrawer.tab === 'students' && (stus.length ? stus.map(x => (
+                                    <div className="dcard" key={x.id}><div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>@{x.username}</small></span></span><span>{x.gs.join(', ')}</span></div></div>
+                                )) : <Empty text="Guruhlarda o'quvchi yo'q" />)}
                             </div>
                         </aside>
                     </div>
