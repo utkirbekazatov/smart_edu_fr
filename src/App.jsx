@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login'; // Sizning login faylingiz qanday nomlangan bo'lsa shunday yozing (AuthForm yoki Login)
 import AdminDashboard from './pages/AdminDashboard';
-import TeacherDashboard from './pages/TeacherDashboard';
 import StudentProfile from './pages/StudentProfile';
 import LandingPage from './pages/LandingPage'; // Yangi sahifani chaqiramiz
 
@@ -19,14 +18,14 @@ function App() {
         <Route path="/login" element={
           !token ? <Login /> : (
             role === 'admin' ? <Navigate to="/admin/dashboard" /> :
-            role === 'teacher' ? <Navigate to="/teacher/dashboard" /> :
+            role === 'teacher' ? <Navigate to="/admin/dashboard" /> :
             <Navigate to="/student/profile" />
           )
         } />
 
         {/* YOPIQ SAHIFALAR: Faqat tokeni borlar kira oladi (Oldingi holatidek qoladi) */}
-        <Route path="/admin/dashboard" element={token && role === 'admin' ? <AdminDashboard /> : <Navigate to="/login" />} />
-        <Route path="/teacher/dashboard" element={token && role === 'teacher' ? <TeacherDashboard /> : <Navigate to="/login" />} />
+        <Route path="/admin/dashboard" element={token && (role === 'admin' || role === 'teacher') ? <AdminDashboard /> : <Navigate to="/login" />} />
+        <Route path="/teacher/dashboard" element={<Navigate to="/admin/dashboard" />} />
         <Route path="/student/profile" element={token && role === 'student' ? <StudentProfile /> : <Navigate to="/login" />} />
       </Routes>
     </Router>
