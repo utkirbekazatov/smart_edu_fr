@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Login from './pages/Login'; // Sizning login faylingiz qanday nomlangan bo'lsa shunday yozing (AuthForm yoki Login)
 import AdminDashboard from './pages/AdminDashboard';
 import StudentProfile from './pages/StudentProfile';
+import InviteAccept from './pages/InviteAccept';
 import LandingPage from './pages/LandingPage'; // Yangi sahifani chaqiramiz
 
 function App() {
@@ -13,6 +14,8 @@ function App() {
       <Routes>
         {/* 1. OCHIQ SAYT: Hamma kira oladi */}
         <Route path="/" element={<LandingPage />} />
+
+        <Route path="/invite/:kind/:token" element={<InviteAccept />} />
 
         {/* 2. LOGIN SAHIFASI: Tizimga kirish uchun */}
         <Route path="/login" element={
