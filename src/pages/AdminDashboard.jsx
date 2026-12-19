@@ -24,6 +24,29 @@ const MENU = [
 ];
 const ALL_PERMS = ['students.view', 'students.edit', 'teachers.view', 'teachers.edit', 'courses.view', 'courses.edit', 'groups.view', 'groups.edit'];
 const PERM_SECTIONS = [['students', "O'quvchilar"], ['teachers', "O'qituvchilar"], ['courses', 'Kurslar'], ['groups', 'Guruhlar']];
+const TEACHER_DEFAULT = ['students.view', 'groups.view', 'courses.view'];
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+const togglePermList = (list, perm) => {
+    const set = new Set(list);
+    const [sec, kind] = perm.split('.');
+    if (set.has(perm)) { set.delete(perm); if (kind === 'view') set.delete(`${sec}.edit`); }
+    else { set.add(perm); if (kind === 'edit') set.add(`${sec}.view`); }
+    return [...set];
+};
+const effPerms = (u, fallback = []) => u.permissions ?? u.role?.permissions ?? fallback;
+function PermMatrix({ value, onChange }) {
+    return (
+        <div className="perm-grid">
+            <div className="perm-h"><span>Bo'lim</span><span>Ko'rish</span><span>Tahrirlash</span></div>
+            {PERM_SECTIONS.map(([k, l]) => (
+                <div className="perm-r" key={k}><b>{l}</b>
+                    <label><input type="checkbox" checked={value.includes(`${k}.view`)} onChange={() => onChange(togglePermList(value, `${k}.view`))} /></label>
+                    <label><input type="checkbox" checked={value.includes(`${k}.edit`)} onChange={() => onChange(togglePermList(value, `${k}.edit`))} /></label>
+                </div>
+            ))}
+        </div>
+    );
+}
 const readMe = () => { try { return JSON.parse(localStorage.getItem('me_cache') || 'null'); } catch { return null; } };
 
 const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, customBg: '#1c2a3a', customAccent: '#ff8a3d', accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
@@ -176,7 +199,7 @@ function AdminDashboard() {
     const [roles, setRoles] = useState([]);
     const [staffList, setStaffList] = useState([]);
     const [newRole, setNewRole] = useState({ name: '', permissions: [] });
-    const [newStaff, setNewStaff] = useState({ name: '', username: '', password: '', role_id: '' });
+    const [newStaff, setNewStaff] = useState({ name: '', username: '', password: '', role_id: '', permissions: [] });
     const [pDrawer, setPDrawer] = useState(null);
     const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
@@ -394,7 +417,7 @@ function AdminDashboard() {
     const createUser = async (e) => {
         e.preventDefault();
         const ok = editId
-            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, password: newUser.password || null, role_id: newUser.role_id || null }, { headers }),
+            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, password: newUser.password || null, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
                 "Ma'lumotlar yangilandi", 'Saqlashda xatolik')
             : await run(() => axios.post(`${API}/admin/create-user`, newUser, { headers }),
                 'Profil yaratildi', 'Profil yaratishda xatolik');
@@ -442,20 +465,15 @@ function AdminDashboard() {
     };
     const saveStaff = async (e) => {
         e.preventDefault();
-        const body = { ...newStaff, role_id: newStaff.role_id || null, password: newStaff.password || null };
+        const rp = roles.find(r => String(r.id) === String(newStaff.role_id))?.permissions || [];
+        const body = { name: newStaff.name, username: newStaff.username, role_id: newStaff.role_id || null, password: newStaff.password || null, permissions: sameSet(newStaff.permissions || [], rp) ? null : newStaff.permissions };
         const ok = editId
             ? await run(() => axios.put(`${API}/admin/staff/${editId}`, body, { headers }), 'Xodim yangilandi', 'Saqlashda xatolik')
             : await run(() => axios.post(`${API}/admin/staff`, { ...body, password: newStaff.password }, { headers }), "Xodim qo'shildi", "Xodim qo'shishda xatolik");
         if (ok) { setModal(null); setEditId(null); loadStaff(); }
     };
-    const togglePerm = (perm) => {
-        const set = new Set(newRole.permissions);
-        const [sec, kind] = perm.split('.');
-        if (set.has(perm)) { set.delete(perm); if (kind === 'view') set.delete(`${sec}.edit`); }
-        else { set.add(perm); if (kind === 'edit') set.add(`${sec}.view`); }
-        setNewRole({ ...newRole, permissions: [...set] });
-    };
-    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role, role_id: u.role_id || '' }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
+    const togglePerm = (perm) => setNewRole({ ...newRole, permissions: togglePermList(newRole.permissions, perm) });
+    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role, role_id: u.role_id || '', permissions: effPerms(u, role === 'teacher' ? TEACHER_DEFAULT : []) }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
     const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
     const putGroupStudents = async (g, ids, okText) => {
@@ -899,7 +917,7 @@ function AdminDashboard() {
                 <PageHead title="Xodimlar va rollar" sub="Kim nimani ko'rishi va qila olishini shu yerda belgilaysiz"
                     action={<div className="head-actions">
                         <button className="btn ghost" onClick={() => { setEditId(null); setNewRole({ name: '', permissions: [] }); setModal('role'); }}><Plus size={16} /> Rol qo'shish</button>
-                        <button className="btn primary" onClick={() => { setEditId(null); setNewStaff({ name: '', username: '', password: '', role_id: roles[0]?.id || '' }); setModal('staff'); }}><Plus size={17} /> Xodim qo'shish</button></div>} />
+                        <button className="btn primary" onClick={() => { setEditId(null); setNewStaff({ name: '', username: '', password: '', role_id: roles[0]?.id || '', permissions: roles[0]?.permissions || [] }); setModal('staff'); }}><Plus size={17} /> Xodim qo'shish</button></div>} />
                 <div className="card">
                     <div className="card-head"><div><h3>Rollar</h3><small className="mono-sub">Har bir rolga qaysi bo'limlar ochiq ekanini belgilang</small></div></div>
                     <div className="table-wrap"><table>
@@ -929,11 +947,16 @@ function AdminDashboard() {
                             <tr key={`${u.kind}-${u.id}`}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b></div></div></td>
                                 <td className="muted">@{u.username}</td>
-                                <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : u.kind === 'teacher' ? <span className="dbadge" style={{ background: 'transparent' }}>{u.role?.name || "O'qituvchi"}</span> : (u.role?.name || <span className="muted">Rolsiz</span>)}</td>
+                                <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : (() => {
+                                    const base = u.role?.permissions ?? (u.kind === 'teacher' ? TEACHER_DEFAULT : []);
+                                    const indiv = u.permissions != null && !sameSet(u.permissions, base);
+                                    const nm = u.role?.name || (u.kind === 'teacher' ? "O'qituvchi" : null);
+                                    return <span>{nm ? (u.kind === 'teacher' ? <span className="dbadge" style={{ background: 'transparent' }}>{nm}</span> : nm) : <span className="muted">Rolsiz</span>}{indiv && <i className="indiv" title="Bu odamga rolnikidan farqli ruxsatlar berilgan"> · individual</i>}</span>;
+                                })()}</td>
                                 <td className="right">
                                     {u.kind === 'owner' && <span className="muted" title="Owner akkauntini o'zgartirib bo'lmaydi">—</span>}
                                     {u.kind === 'staff' && <>
-                                        <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, password: '', role_id: u.role_id || '' }); setModal('staff'); }}><Pencil size={15} /></button>
+                                        <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, password: '', role_id: u.role_id || '', permissions: effPerms(u) }); setModal('staff'); }}><Pencil size={15} /></button>
                                         <button className="icon-btn danger" title="O'chirish" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button></>}
                                     {u.kind === 'teacher' && <>
                                         <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
@@ -1328,12 +1351,13 @@ function AdminDashboard() {
                                 </div>
                                 {newUser.role === 'teacher' && isOwner && (
                                     <label>Rol va ruxsatlar
-                                        <select value={newUser.role_id || ''} onChange={e => setNewUser({ ...newUser, role_id: e.target.value })}>
+                                        <select value={newUser.role_id || ''} onChange={e => setNewUser({ ...newUser, role_id: e.target.value, permissions: roles.find(r => String(r.id) === e.target.value)?.permissions || TEACHER_DEFAULT })}>
                                             <option value="">O'qituvchi (standart: faqat o'z guruhlari)</option>
                                             {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                                         </select>
                                     </label>
                                 )}
+                                {newUser.role === 'teacher' && isOwner && editId && <PermMatrix value={newUser.permissions || []} onChange={permissions => setNewUser({ ...newUser, permissions })} />}
                                 <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : 'Profilni yaratish'}</button>
                             </form>
                         )}
@@ -1363,11 +1387,13 @@ function AdminDashboard() {
                                     <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="text" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} required={!editId} /></label>
                                 </div>
                                 {!newStaff.owner && <label>Rol
-                                    <select value={newStaff.role_id} onChange={e => setNewStaff({ ...newStaff, role_id: e.target.value })} required>
+                                    <select value={newStaff.role_id} onChange={e => setNewStaff({ ...newStaff, role_id: e.target.value, permissions: roles.find(r => String(r.id) === e.target.value)?.permissions || [] })} required>
                                         <option value="">Rolni tanlang</option>
                                         {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                                     </select>
                                 </label>}
+                                {!newStaff.owner && <><span className="hint">Ruxsatlar (rol tanlansa o'zi to'ldiriladi, keyin shu odamga alohida o'zgartirish mumkin):</span>
+                                    <PermMatrix value={newStaff.permissions || []} onChange={permissions => setNewStaff({ ...newStaff, permissions })} /></>}
                                 {!roles.length && !newStaff.owner && <p className="hint bad">Avval "Rol qo'shish" orqali rol yarating.</p>}
                                 <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : "Xodimni qo'shish"}</button>
                             </form>
