@@ -167,7 +167,7 @@ function AdminDashboard() {
     const [cFilter, setCFilter] = useState('all');
     const [cSort, setCSort] = useState('name');
     const [drawer, setDrawer] = useState(null);
-    const [stuModal, setStuModal] = useState(null);
+    const [gDrawer, setGDrawer] = useState(null);
     const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
@@ -350,7 +350,7 @@ function AdminDashboard() {
     }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setStuModal(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setGDrawer(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -396,10 +396,10 @@ function AdminDashboard() {
     // Tahrirlash oynasini ochish
     const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role }); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
-    const openGroupStudents = (g) => setStuModal({ g, sel: new Set((g.students || []).map(x => x.id)), q: '' });
-    const saveGroupStudents = async () => {
-        const ok = await run(() => axios.put(`${API}/admin/groups/${stuModal.g.id}/students`, { student_ids: [...stuModal.sel] }, { headers }), "O'quvchilar saqlandi", 'Saqlashda xatolik');
-        if (ok) { setStuModal(null); fetchData(); }
+    const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
+    const putGroupStudents = async (g, ids, okText) => {
+        const ok = await run(() => axios.put(`${API}/admin/groups/${g.id}/students`, { student_ids: ids }, { headers }), okText, 'Saqlashda xatolik');
+        if (ok) { setGDrawer(d => d && { ...d, add: new Set() }); fetchData(); }
     };
     const openEditGroup = (g) => { setEditId(g.id); setNewGroup({ name: g.name, course_id: g.course_id, teacher_id: g.teacher_id, days: g.days, start_time: String(g.start_time).slice(0, 5) }); setModal('group'); };
     // O'chirish: dastur ichidagi tasdiqlash oynasi orqali
@@ -814,13 +814,13 @@ function AdminDashboard() {
                     <div className="table-wrap"><table>
                         <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>O'quvchilar</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(g => (
-                            <tr key={g.id}>
+                            <tr key={g.id} className="clickrow" onClick={() => openGroupDrawer(g)}>
                                 <td><div className="person"><span className="avatar sq">{String(g.name).slice(0, 2).toUpperCase()}</span><div className="pn"><b>{g.name}</b><small>ID: {code('GRP', g.id)}</small></div></div></td>
-                                <td>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
-                                <td>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
+                                <td onClick={e => e.stopPropagation()}>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
+                                <td onClick={e => e.stopPropagation()}>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
                                 <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
-                                <td><button className="btn ghost sm" onClick={() => openGroupStudents(g)}><Users size={14} /> {g.students_count ?? (g.students || []).length} ta · Boshqarish</button></td>
-                                <td className="right">
+                                <td><span className="chip"><Users size={13} /> {g.students_count ?? (g.students || []).length} ta</span></td>
+                                <td className="right" onClick={e => e.stopPropagation()}>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditGroup(g)}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button>
                                 </td>
@@ -1289,29 +1289,50 @@ function AdminDashboard() {
                     </div>
                 );
             })()}
-            {stuModal && (() => {
-                const { g, sel, q: sq } = stuModal;
-                const all = students.filter(x => !sq || `${x.name} ${x.username}`.toLowerCase().includes(sq.toLowerCase()));
-                const toggle = (id) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setStuModal({ ...stuModal, sel: n }); };
+            {gDrawer && (() => {
+                const g = groups.find(x => x.id === gDrawer.id);
+                if (!g) return null;
+                const mem = g.students || [];
+                const memIds = new Set(mem.map(x => x.id));
+                const free = students.filter(x => !memIds.has(x.id) && (!gDrawer.q || `${x.name} ${x.username}`.toLowerCase().includes(gDrawer.q.toLowerCase())));
+                const setD = (patch) => setGDrawer({ ...gDrawer, ...patch });
+                const tg = (id) => { const n = new Set(gDrawer.add); n.has(id) ? n.delete(id) : n.add(id); setD({ add: n }); };
+                const allSel = free.length > 0 && free.every(x => gDrawer.add.has(x.id));
+                const info = [['Guruh ID', code('GRP', g.id)], ['Kurs', g.course?.name || '-'], ["O'qituvchi", g.teacher?.name || 'Tayinlanmagan'], ['Dars kunlari', g.days || '-'], ['Boshlanish vaqti', String(g.start_time || '').slice(0, 5) || '-'], ["O'quvchilar soni", `${mem.length} ta`], ['Oylik tushum (taxminiy)', `${money((g.course?.price || 0) * mem.length)} so'm`]];
                 return (
-                    <div className="modal-bg" onClick={() => setStuModal(null)}>
-                        <div className="modal" onClick={e => e.stopPropagation()}>
-                            <div className="modal-head"><h3>{g.name}: o'quvchilar</h3><button className="icon-btn" onClick={() => setStuModal(null)}><X size={18} /></button></div>
-                            <div className="search mini" style={{ marginBottom: 10 }}><Search size={15} /><input placeholder="O'quvchi qidirish..." value={sq} onChange={e => setStuModal({ ...stuModal, q: e.target.value })} /></div>
-                            <div className="stu-pick">
-                                {all.length ? all.map(x => (
-                                    <label key={x.id} className={`stu-row${sel.has(x.id) ? ' on' : ''}`}>
-                                        <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggle(x.id)} />
-                                        <span className="avatar">{initials(x.name)}</span>
-                                        <span className="pn"><b>{x.name}</b><small>@{x.username}</small></span>
-                                    </label>
-                                )) : <Empty text={students.length ? 'Hech narsa topilmadi' : "Avval o'quvchi qo'shing"} />}
+                    <div className="drawer-bg" onClick={() => setGDrawer(null)}>
+                        <aside className="drawer" onClick={e => e.stopPropagation()}>
+                            <div className="drawer-head">
+                                <h3>{g.name}</h3>
+                                <span className="dbadge">{g.course?.name || 'Kurssiz'}</span>
+                                <span className="grow" />
+                                <button className="btn ghost sm" onClick={() => { setGDrawer(null); openEditGroup(g); }}><Pencil size={14} /> Tahrirlash</button>
+                                <button className="btn danger sm" onClick={() => { setGDrawer(null); deleteGroup(g); }}><Trash2 size={14} /> O'chirish</button>
+                                <button className="icon-btn" onClick={() => setGDrawer(null)}><X size={18} /></button>
                             </div>
-                            <div className="two-btn" style={{ marginTop: 14 }}>
-                                <span className="hint" style={{ alignSelf: 'center' }}>Tanlangan: {sel.size} ta</span>
-                                <button className="btn primary" disabled={busy} onClick={saveGroupStudents}><Check size={15} /> Saqlash</button>
+                            <div className="dtabs">{[['info', 'Umumiy'], ['students', `O'quvchilar (${mem.length})`], ['add', "O'quvchi qo'shish"]].map(([id, l]) => <button key={id} className={gDrawer.tab === id ? 'on' : ''} onClick={() => setD({ tab: id })}>{l}</button>)}</div>
+                            <div className="dbody">
+                                {gDrawer.tab === 'info' && <div className="dcard"><h4>Guruh ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
+                                {gDrawer.tab === 'students' && (mem.length ? mem.map(x => (
+                                    <div className="dcard" key={x.id}>
+                                        <div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>@{x.username}</small></span></span>
+                                            <button className="icon-btn danger" title="Guruhdan chiqarish" disabled={busy} onClick={() => putGroupStudents(g, mem.filter(m => m.id !== x.id).map(m => m.id), "O'quvchi guruhdan chiqarildi")}><X size={15} /></button></div>
+                                    </div>
+                                )) : <Empty text="Bu guruhda hali o'quvchi yo'q" />)}
+                                {gDrawer.tab === 'add' && (<>
+                                    <div className="search mini"><Search size={15} /><input placeholder="O'quvchi qidirish..." value={gDrawer.q} onChange={e => setD({ q: e.target.value })} /></div>
+                                    {free.length > 0 && <label className="stu-row"><input type="checkbox" checked={allSel} onChange={() => setD({ add: allSel ? new Set() : new Set([...gDrawer.add, ...free.map(x => x.id)]) })} /><b>Hammasini tanlash ({free.length})</b></label>}
+                                    <div className="stu-pick">{free.length ? free.map(x => (
+                                        <label key={x.id} className={`stu-row${gDrawer.add.has(x.id) ? ' on' : ''}`}>
+                                            <input type="checkbox" checked={gDrawer.add.has(x.id)} onChange={() => tg(x.id)} />
+                                            <span className="avatar">{initials(x.name)}</span>
+                                            <span className="pn"><b>{x.name}</b><small>@{x.username}</small></span>
+                                        </label>
+                                    )) : <Empty text={students.length ? "Qo'shiladigan o'quvchi qolmadi" : "Avval o'quvchi qo'shing"} />}</div>
+                                    <button className="btn primary" disabled={busy || !gDrawer.add.size} onClick={() => putGroupStudents(g, [...memIds, ...gDrawer.add], `${gDrawer.add.size} ta o'quvchi qo'shildi`)}><Plus size={15} /> Qo'shish ({gDrawer.add.size})</button>
+                                </>)}
                             </div>
-                        </div>
+                        </aside>
                     </div>
                 );
             })()}
