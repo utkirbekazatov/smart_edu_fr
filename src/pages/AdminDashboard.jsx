@@ -920,17 +920,22 @@ function AdminDashboard() {
                     </table></div>
                 </div>
                 <div className="card" style={{ marginTop: 16 }}>
-                    <div className="card-head"><div><h3>Xodimlar</h3><small className="mono-sub">Dashboardga kira oladigan xodimlar</small></div></div>
+                    <div className="card-head"><div><h3>Xodimlar</h3><small className="mono-sub">Owner, xodimlar va o'qituvchilar bitta ro'yxatda</small></div></div>
                     <div className="table-wrap"><table>
                         <thead><tr><th>Ism</th><th>Login</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
-                        <tbody>{staffList.length ? staffList.map(u => (
-                            <tr key={u.id}>
+                        <tbody>{(staffList.length || teachers.length) ? [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))].map(u => (
+                            <tr key={`${u.kind}-${u.id}`}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b></div></div></td>
                                 <td className="muted">@{u.username}</td>
-                                <td>{u.is_owner ? <span className="dbadge">Owner</span> : (u.role?.name || <span className="muted">Rolsiz</span>)}</td>
+                                <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : u.kind === 'teacher' ? <span className="dbadge" style={{ background: 'transparent' }}>O'qituvchi</span> : (u.role?.name || <span className="muted">Rolsiz</span>)}</td>
                                 <td className="right">
-                                    <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, password: '', role_id: u.role_id || '', owner: u.is_owner }); setModal('staff'); }}><Pencil size={15} /></button>
-                                    {!u.is_owner && <button className="icon-btn danger" title="O'chirish" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button>}
+                                    {u.kind === 'owner' && <span className="muted" title="Owner akkauntini o'zgartirib bo'lmaydi">—</span>}
+                                    {u.kind === 'staff' && <>
+                                        <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, password: '', role_id: u.role_id || '' }); setModal('staff'); }}><Pencil size={15} /></button>
+                                        <button className="icon-btn danger" title="O'chirish" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button></>}
+                                    {u.kind === 'teacher' && <>
+                                        <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
+                                        <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}
                                 </td>
                             </tr>
                         )) : <tr><td colSpan="4"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
