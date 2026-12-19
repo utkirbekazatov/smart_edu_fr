@@ -37,11 +37,12 @@ function Login() {
             // Token va Rolni saqlash
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('role', response.data.role);
+            localStorage.removeItem('me_cache');
             localStorage.setItem('user', JSON.stringify(response.data.user || {}));
             
             setTimeout(() => {
                 if (role === 'admin') window.location.replace('/admin/dashboard');
-                else if (role === 'teacher') window.location.replace('/teacher/dashboard');
+                else if (role === 'teacher') window.location.replace('/admin/dashboard');
                 else window.location.replace('/student/profile');
             }, 1200);
             
