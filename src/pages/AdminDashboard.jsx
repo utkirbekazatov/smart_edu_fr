@@ -394,7 +394,7 @@ function AdminDashboard() {
     const createUser = async (e) => {
         e.preventDefault();
         const ok = editId
-            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, password: newUser.password || null }, { headers }),
+            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, password: newUser.password || null, role_id: newUser.role_id || null }, { headers }),
                 "Ma'lumotlar yangilandi", 'Saqlashda xatolik')
             : await run(() => axios.post(`${API}/admin/create-user`, newUser, { headers }),
                 'Profil yaratildi', 'Profil yaratishda xatolik');
@@ -455,7 +455,7 @@ function AdminDashboard() {
         else { set.add(perm); if (kind === 'edit') set.add(`${sec}.view`); }
         setNewRole({ ...newRole, permissions: [...set] });
     };
-    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role }); setModal(role); };
+    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role, role_id: u.role_id || '' }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
     const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
     const putGroupStudents = async (g, ids, okText) => {
@@ -929,7 +929,7 @@ function AdminDashboard() {
                             <tr key={`${u.kind}-${u.id}`}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b></div></div></td>
                                 <td className="muted">@{u.username}</td>
-                                <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : u.kind === 'teacher' ? <span className="dbadge" style={{ background: 'transparent' }}>O'qituvchi</span> : (u.role?.name || <span className="muted">Rolsiz</span>)}</td>
+                                <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : u.kind === 'teacher' ? <span className="dbadge" style={{ background: 'transparent' }}>{u.role?.name || "O'qituvchi"}</span> : (u.role?.name || <span className="muted">Rolsiz</span>)}</td>
                                 <td className="right">
                                     {u.kind === 'owner' && <span className="muted" title="Owner akkauntini o'zgartirib bo'lmaydi">—</span>}
                                     {u.kind === 'staff' && <>
@@ -1326,6 +1326,14 @@ function AdminDashboard() {
                                     <label>Login<input value={newUser.username} onChange={e => setNewUser({ ...newUser, username: e.target.value })} required /></label>
                                     <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId} minLength={editId ? undefined : 3} /></label>
                                 </div>
+                                {newUser.role === 'teacher' && isOwner && (
+                                    <label>Rol va ruxsatlar
+                                        <select value={newUser.role_id || ''} onChange={e => setNewUser({ ...newUser, role_id: e.target.value })}>
+                                            <option value="">O'qituvchi (standart: faqat o'z guruhlari)</option>
+                                            {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                                        </select>
+                                    </label>
+                                )}
                                 <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : 'Profilni yaratish'}</button>
                             </form>
                         )}
