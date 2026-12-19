@@ -401,8 +401,9 @@ function AdminDashboard() {
         return () => clearInterval(id);
     }, [prefs.autoRefresh, fetchData]);
 
+    const escRef = useRef(null);
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setPDrawer(null); setGDrawer(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { if (escRef.current && escRef.current()) return; setPDrawer(null); setGDrawer(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -575,7 +576,25 @@ function AdminDashboard() {
     const current = MENU.find(m => m.id === page);
 
     const go = (id, text = '') => { setAcctOpen(false); setCoOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
-    const closeModal = () => { setModal(null); setReturnTo(null); setEditId(null); setConfirmDel(null); };
+    // Saqlanmagan o'zgarishlar himoyasi
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
+    const snapRef = useRef(null);
+    const formFor = (m) => (m === 'student' || m === 'teacher') ? newUser : m === 'course' ? newCourse : m === 'group' ? newGroup : m === 'role' ? newRole : m === 'staff' ? newStaff : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => { const f = formFor(modal); snapRef.current = f ? JSON.stringify(f) : null; setConfirmDiscard(false); }, [modal]);
+    const isDirty = () => { const f = formFor(modal); return !!f && snapRef.current !== null && JSON.stringify(f) !== snapRef.current; };
+    const hardClose = () => { setConfirmDiscard(false); setModal(null); setReturnTo(null); setEditId(null); setConfirmDel(null); };
+    const closeModal = () => { if (isDirty()) setConfirmDiscard(true); else hardClose(); };
+    escRef.current = () => {
+        if (confirmDiscard) { setConfirmDiscard(false); return true; }
+        if (modal && !confirmDel && isDirty()) { setConfirmDiscard(true); return true; }
+        return false;
+    };
+    useEffect(() => {
+        const h = (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } };
+        window.addEventListener('beforeunload', h);
+        return () => window.removeEventListener('beforeunload', h);
+    });
     const menu = MENU.filter(m => m.owner ? isOwner : (m.id === 'dashboard' || m.id === 'settings' || can(`${m.id}.view`)));
     const pageOk = page === 'dashboard' || page === 'settings' || page === 'profile' || (page === 'staff' ? isOwner : can(`${page}.view`));
     useEffect(() => { if (me && !pageOk) setPage('dashboard'); }, [me, pageOk]);
@@ -1565,6 +1584,19 @@ function AdminDashboard() {
                     </div>
                 );
             })()}
+            {confirmDiscard && (
+                <div className="modal-bg" style={{ zIndex: 120 }} onClick={() => setConfirmDiscard(false)}>
+                    <div className="modal confirm" onClick={e => e.stopPropagation()}>
+                        <div className="modal-head"><h3>O'zgarishlar saqlanmagan</h3></div>
+                        <p style={{ margin: '4px 0 6px', fontSize: 15 }}>Kiritilgan ma'lumotlar saqlanmadi. Chiqib ketsangiz, ular yo'qoladi.</p>
+                        <div className="two-btn" style={{ marginTop: 14 }}>
+                            <button className="btn danger" onClick={hardClose}>Tashlab yuborish</button>
+                            <button className="btn primary" autoFocus onClick={() => setConfirmDiscard(false)}>Davom etish</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {confirmDel && (
                 <div className="modal-bg" onClick={() => setConfirmDel(null)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>
