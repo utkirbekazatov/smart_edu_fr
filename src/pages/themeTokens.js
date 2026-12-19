@@ -268,4 +268,12 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .perm-r input{width:18px;height:18px;accent-color:var(--t-accent,#38bdf8)}
 
 .btn.icon-only{padding-left:12px;padding-right:12px}
+
+.shell.shell.neo .co-logo:has(img),.shell.shell.neo .brand-logo:has(img){background:rgba(255,255,255,.07) !important;border:1px solid var(--t-line2,rgba(255,255,255,.14)) !important}
+.co-logo img,.brand-logo img{object-fit:contain !important;padding:3px;box-sizing:border-box}
+.neo .company-chip .co-logo{width:42px;height:42px;border-radius:12px}
+.neo .brand-logo{width:44px;height:44px}
+
+.sys-pill .spin{animation:syspin .9s linear infinite}
+@keyframes syspin{to{transform:rotate(360deg)}}
 `;
