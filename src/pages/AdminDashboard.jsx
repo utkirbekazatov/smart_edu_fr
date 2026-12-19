@@ -1277,7 +1277,7 @@ function AdminDashboard() {
                             </div>
                         )}
                     </div>
-                    <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i />{loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'}</button>
+                    <button className={`sys-pill ${loadError ? 'err' : loading ? 'wait' : 'ok'}`} title={`${loadError ? 'Ulanish xatosi' : loading ? 'Ulanmoqda' : 'Tizim faol'} · yangilash`} aria-label="Ma'lumotlarni yangilash" onClick={() => { setLoading(true); fetchData(); }}><i /><RefreshCw size={15} className={loading ? 'spin' : ''} /></button>
                     <button className="theme-btn" onClick={cycleTheme} title="Mavzuni almashtirish">
                         {(() => { const T = ALL_THEMES.find(t => t.id === themeId) || THEMES[0]; return <><T.icon size={15} />{T.short}</>; })()}
                     </button>
