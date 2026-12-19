@@ -9,7 +9,7 @@ function Login() {
     // State-lar
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState('student');
+    const [role, setRole] = useState('staff');
     const [message, setMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -41,9 +41,8 @@ function Login() {
             localStorage.setItem('user', JSON.stringify(response.data.user || {}));
             
             setTimeout(() => {
-                if (role === 'admin') window.location.replace('/admin/dashboard');
-                else if (role === 'teacher') window.location.replace('/admin/dashboard');
-                else window.location.replace('/student/profile');
+                if (response.data.role === 'student') window.location.replace('/student/profile');
+                else window.location.replace('/admin/dashboard');
             }, 1200);
             
         } catch (error) {
@@ -83,12 +82,10 @@ function Login() {
                 )}
 
                 <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-                    {['student', 'teacher', 'admin'].map((r) => (
+                    {[['staff', 'Xodim'], ['student', "O'quvchi"]].map(([r, label]) => (
                         <button key={r} type="button" className={`role-btn ${role === r ? 'active' : ''}`} onClick={() => setRole(r)}>
-                            {r === 'student' && <UserCheck size={16}/>}
-                            {r === 'teacher' && <Briefcase size={16}/>}
-                            {r === 'admin' && <ShieldCheck size={16}/>}
-                            {r.charAt(0).toUpperCase() + r.slice(1)}
+                            {r === 'student' ? <UserCheck size={16}/> : <ShieldCheck size={16}/>}
+                            {label}
                         </button>
                     ))}
                 </div>
