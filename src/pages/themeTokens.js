@@ -276,4 +276,6 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 
 .sys-pill .spin{animation:syspin .9s linear infinite}
 @keyframes syspin{to{transform:rotate(360deg)}}
+
+.indiv{font-style:normal;font-size:11.5px;color:var(--t-accent,#38bdf8)}
 `;
