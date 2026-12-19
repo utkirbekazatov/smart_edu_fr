@@ -251,4 +251,9 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .tchips i{font-style:normal;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--t-bg,rgba(255,255,255,.06));border:1px solid var(--t-line,rgba(255,255,255,.1))}
 .tchips i.more{color:var(--t-accent,#38bdf8)}
 .sort-sel{padding:8px 10px;border-radius:10px;font:inherit;font-size:12.5px;background:var(--t-bg,rgba(255,255,255,.05));color:var(--t-text,#e5e7eb);border:1px solid var(--t-line2,rgba(255,255,255,.12))}
+
+.stu-pick{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.stu-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--t-line,rgba(255,255,255,.08));cursor:pointer}
+.stu-row.on{border-color:var(--t-accent,#38bdf8);background:color-mix(in srgb,var(--t-accent,#38bdf8) 12%,transparent)}
+.stu-row input{accent-color:var(--t-accent,#38bdf8)}
 `;
