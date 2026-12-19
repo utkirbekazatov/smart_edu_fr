@@ -19,8 +19,12 @@ const MENU = [
     { id: 'teachers', label: "O'qituvchilar", icon: Users },
     { id: 'courses', label: 'Kurslar', icon: BookOpen },
     { id: 'groups', label: 'Guruhlar', icon: Layers },
+    { id: 'staff', label: 'Xodimlar va rollar', icon: Shield, owner: true },
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
+const ALL_PERMS = ['students.view', 'students.edit', 'teachers.view', 'teachers.edit', 'courses.view', 'courses.edit', 'groups.view', 'groups.edit'];
+const PERM_SECTIONS = [['students', "O'quvchilar"], ['teachers', "O'qituvchilar"], ['courses', 'Kurslar'], ['groups', 'Guruhlar']];
+const readMe = () => { try { return JSON.parse(localStorage.getItem('me_cache') || 'null'); } catch { return null; } };
 
 const DEFAULT_PREFS = { center: 'SmartEdu', range: 6, showCharts: true, showSchedule: true, showMonitor: true, showActivity: true, showRank: true, motion: true, hud: true, lessonMin: 90, autoRefresh: 0, customBg: '#1c2a3a', customAccent: '#ff8a3d', accent: 'theme', density: 'comfortable', tagline: 'Learning Center', company: { phone: '', email: '', address: '', website: '', hours: '', telegram: '', instagram: '' } };
 const SOFT_PAL = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
@@ -168,6 +172,11 @@ function AdminDashboard() {
     const [cSort, setCSort] = useState('name');
     const [drawer, setDrawer] = useState(null);
     const [gDrawer, setGDrawer] = useState(null);
+    const [me, setMe] = useState(readMe);
+    const [roles, setRoles] = useState([]);
+    const [staffList, setStaffList] = useState([]);
+    const [newRole, setNewRole] = useState({ name: '', permissions: [] });
+    const [newStaff, setNewStaff] = useState({ name: '', username: '', password: '', role_id: '' });
     const [pDrawer, setPDrawer] = useState(null);
     const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
@@ -218,6 +227,7 @@ function AdminDashboard() {
     }, []);
     const coTimer = useRef(null);
     const setCo = (patch) => {
+        if (!isOwner) return;
         setCompany(c => { const n = { ...c, ...patch }; cacheCompany(n); return n; });
         setCoStatus('saving');
         clearTimeout(coTimer.current);
@@ -313,6 +323,23 @@ function AdminDashboard() {
     const token = localStorage.getItem('token');
     const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
+    const perms = me?.permissions || [];
+    const isOwner = !!me?.is_owner;
+    const can = (p) => perms.includes(p);
+    const roleLabel = !me ? 'Administrator' : me.kind === 'owner' ? 'Owner' : me.kind === 'teacher' ? "O'qituvchi" : (me.role_name || 'Xodim');
+    useEffect(() => {
+        let alive = true;
+        axios.get(`${API}/me`, { headers }).then(r => {
+            if (!alive) return;
+            setMe(r.data);
+            try { localStorage.setItem('me_cache', JSON.stringify(r.data)); } catch { /* ignore */ }
+        }).catch(() => {
+            // Eski backend (/me yo'q): administrator to'liq huquqli deb olinadi
+            if (alive && localStorage.getItem('role') === 'admin') setMe(m => m || { kind: 'owner', is_owner: true, permissions: ALL_PERMS, role_name: null });
+        });
+        return () => { alive = false; };
+    }, [headers]);
+
     let adminName = 'Admin';
     try { adminName = JSON.parse(localStorage.getItem('user') || '{}')?.name || 'Admin'; } catch { /* ignore */ }
 
@@ -324,8 +351,9 @@ function AdminDashboard() {
     const fetchData = useCallback(async () => {
         const t0 = performance.now();
         try {
+            const needUsers = perms.includes('students.view') || perms.includes('teachers.view');
             const [users, edu, grp] = await Promise.all([
-                axios.get(`${API}/admin/users`, { headers }),
+                needUsers ? axios.get(`${API}/admin/users`, { headers }) : Promise.resolve({ data: {} }),
                 axios.get(`${API}/courses`, { headers }),
                 axios.get(`${API}/groups`, { headers }),
             ]);
@@ -341,7 +369,7 @@ function AdminDashboard() {
         } finally {
             setLoading(false);
         }
-    }, [headers]);
+    }, [headers, perms.join(',')]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
     useEffect(() => {
@@ -395,6 +423,38 @@ function AdminDashboard() {
             'Parol yangilandi', 'Parolni yangilashda xatolik');
     };
     // Tahrirlash oynasini ochish
+    const loadStaff = useCallback(async () => {
+        if (!isOwner) return;
+        try {
+            const [r, st] = await Promise.all([axios.get(`${API}/admin/roles`, { headers }), axios.get(`${API}/admin/staff`, { headers })]);
+            setRoles(r.data?.roles || []);
+            setStaffList(Array.isArray(st.data) ? st.data : []);
+        } catch (e) { notify(e.response?.data?.message || "Xodimlarni yuklab bo'lmadi", 'err'); }
+    }, [isOwner, headers]);
+    useEffect(() => { if (page === 'staff') loadStaff(); }, [page, loadStaff]);
+    const saveRole = async (e) => {
+        e.preventDefault();
+        const body = { name: newRole.name, permissions: newRole.permissions };
+        const ok = editId
+            ? await run(() => axios.put(`${API}/admin/roles/${editId}`, body, { headers }), 'Rol yangilandi', 'Saqlashda xatolik')
+            : await run(() => axios.post(`${API}/admin/roles`, body, { headers }), "Rol qo'shildi", "Rol qo'shishda xatolik");
+        if (ok) { setModal(null); setEditId(null); loadStaff(); }
+    };
+    const saveStaff = async (e) => {
+        e.preventDefault();
+        const body = { ...newStaff, role_id: newStaff.role_id || null, password: newStaff.password || null };
+        const ok = editId
+            ? await run(() => axios.put(`${API}/admin/staff/${editId}`, body, { headers }), 'Xodim yangilandi', 'Saqlashda xatolik')
+            : await run(() => axios.post(`${API}/admin/staff`, { ...body, password: newStaff.password }, { headers }), "Xodim qo'shildi", "Xodim qo'shishda xatolik");
+        if (ok) { setModal(null); setEditId(null); loadStaff(); }
+    };
+    const togglePerm = (perm) => {
+        const set = new Set(newRole.permissions);
+        const [sec, kind] = perm.split('.');
+        if (set.has(perm)) { set.delete(perm); if (kind === 'view') set.delete(`${sec}.edit`); }
+        else { set.add(perm); if (kind === 'edit') set.add(`${sec}.view`); }
+        setNewRole({ ...newRole, permissions: [...set] });
+    };
     const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role }); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
     const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
@@ -411,6 +471,8 @@ function AdminDashboard() {
             if (ok) { setConfirmDel(null); fetchData(); }
         },
     });
+    const deleteRole = (r) => setConfirmDel({ text: `"${r.name}" rolini o'chirmoqchimisiz?`, warn: r.users_count ? `Bu rolda ${r.users_count} ta xodim bor. Avval ularni boshqa rolga o'tkazing.` : '', onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/roles/${r.id}`, { headers }), "Rol o'chirildi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
+    const deleteStaff = (u) => setConfirmDel({ text: `"${u.name}" xodimini o'chirmoqchimisiz?`, warn: '', onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/staff/${u.id}`, { headers }), "Xodim o'chirildi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
     const deleteUser = (id, role, name) => {
         const n = role === 'teacher' ? groups.filter(g => String(g.teacher_id) === String(id)).length : 0;
         askDelete(`"${name}" profilini o'chirmoqchimisiz?`, n ? `Diqqat: bu o'qituvchining ${n} ta guruhi ham o'chib ketadi.` : '', `${API}/admin/users/${role}/${id}`, "Profil o'chirildi");
@@ -428,7 +490,7 @@ function AdminDashboard() {
             "Parol o'zgardi, qaytadan kiring", "Parolni o'zgartirib bo'lmadi");
         if (ok) { localStorage.clear(); setTimeout(() => window.location.replace('/login'), 1200); }
     };
-    const logout = () => { ['token', 'role', 'user'].forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } }); window.location.replace('/'); };
+    const logout = () => { ['token', 'role', 'user', 'me_cache'].forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } }); window.location.replace('/'); };
 
     const stats = useMemo(() => {
         const now = new Date();
@@ -496,6 +558,9 @@ function AdminDashboard() {
 
     const go = (id, text = '') => { setAcctOpen(false); setCoOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
     const closeModal = () => { setModal(null); setReturnTo(null); setEditId(null); setConfirmDel(null); };
+    const menu = MENU.filter(m => m.owner ? isOwner : (m.id === 'dashboard' || m.id === 'settings' || can(`${m.id}.view`)));
+    const pageOk = page === 'dashboard' || page === 'settings' || page === 'profile' || (page === 'staff' ? isOwner : can(`${page}.view`));
+    useEffect(() => { if (me && !pageOk) setPage('dashboard'); }, [me, pageOk]);
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
     const hitGroups = !q ? [] : [
@@ -503,7 +568,7 @@ function AdminDashboard() {
         { id: 'teachers', label: "O'qituvchilar", icon: Users, color: PALETTE[1], items: fTeachers.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
         { id: 'courses', label: 'Kurslar', icon: BookOpen, color: PALETTE[3], items: fCourses.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: `${money(x.price)} so'm` })) },
         { id: 'groups', label: 'Guruhlar', icon: Layers, color: PALETTE[2], items: fGroups.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.course?.name || '' })) },
-    ].filter(g => g.items.length);
+    ].filter(g => g.items.length && can(`${g.id}.view`));
     const globalSearch = page === 'dashboard' || page === 'settings' || page === 'profile';
     const onSearchKey = (e) => {
         if (e.key === 'Enter' && globalSearch && hitGroups.length) go(hitGroups[0].id, query.trim());
@@ -539,14 +604,14 @@ function AdminDashboard() {
         <>
             <PageHead title={`Xush kelibsiz, ${adminName}!`} sub="O'quv markazingizda bugun nima bo'layotgani." action={<div className="date-pill"><CalendarDays size={14} /> {today}</div>} />
             <div className="grid-4">
-                <StatCard to="students" icon={GraduationCap} tint="rgba(56,189,248,0.14)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSpark} />
-                <StatCard to="teachers" icon={Users} tint="rgba(129,140,248,0.14)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSpark} />
-                <StatCard to="groups" icon={Layers} tint="rgba(52,211,153,0.14)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSpark} />
-                <StatCard to="courses" icon={Wallet} tint="rgba(251,191,36,0.14)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSpark} />
+                {can('students.view') && <StatCard to="students" icon={GraduationCap} tint="rgba(56,189,248,0.14)" color={PALETTE[0]} label="O'quvchilar" value={students.length} series={stats.studentSpark} />}
+                {can('teachers.view') && <StatCard to="teachers" icon={Users} tint="rgba(129,140,248,0.14)" color={PALETTE[1]} label="O'qituvchilar" value={teachers.length} series={stats.teacherSpark} />}
+                {can('groups.view') && <StatCard to="groups" icon={Layers} tint="rgba(52,211,153,0.14)" color={PALETTE[2]} label="Guruhlar" value={groups.length} series={stats.groupSpark} />}
+                {can('courses.view') && <StatCard to="courses" icon={Wallet} tint="rgba(251,191,36,0.14)" color={PALETTE[3]} label="O'rtacha kurs narxi" value={`${money(stats.avgPrice)} so'm`} series={stats.courseSpark} />}
             </div>
 
-            <div className="grid-main">
-                <div className="card">
+            <div className="grid-main" style={!(can('students.edit') || can('teachers.edit') || can('courses.edit') || can('groups.edit')) ? { gridTemplateColumns: '1fr' } : undefined}>
+                {(can('students.view') || can('teachers.view')) ? <div className="card">
                     <div className="card-head">
                         <div>
                             <h3>Oxirgi {range === 12 ? '12 oy' : `${range} oy`}da qo'shilganlar</h3>
@@ -563,17 +628,17 @@ function AdminDashboard() {
                         { name: "O'quvchilar", color: PALETTE[0], values: stats.studentSeries },
                         { name: "O'qituvchilar", color: PALETTE[1], values: stats.teacherSeries },
                     ]} />
-                </div>
+                </div> : <div />}
 
-                <div className="card">
+                {(can('students.edit') || can('teachers.edit') || can('courses.edit') || can('groups.edit')) ? <div className="card">
                     <div className="card-head"><h3>Tezkor amallar</h3><span className="tag">CMD</span></div>
                     <div className="quick">
-                        <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>
-                        <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>
-                        <button onClick={() => { setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); }}><span style={{ background: 'rgba(251,191,36,0.14)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>
-                        <button onClick={() => { setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); setModal('group'); }}><span style={{ background: 'rgba(52,211,153,0.14)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>
+                        {can('students.edit') && <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>}
+                        {can('teachers.edit') && <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>}
+                        {can('courses.edit') && <button onClick={() => { setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); }}><span style={{ background: 'rgba(251,191,36,0.14)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>}
+                        {can('groups.edit') && <button onClick={() => { setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); setModal('group'); }}><span style={{ background: 'rgba(52,211,153,0.14)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>}
                     </div>
-                </div>
+                </div> : <div />}
 
             </div>
 
@@ -607,9 +672,9 @@ function AdminDashboard() {
             {prefs.showActivity && <div className="grid-1">
                 <div className="card">
                     <div className="card-head"><h3>So'nggi faollik</h3><span className="tag">LOG</span></div>
-                    {stats.activity.length ? (
+                    {stats.activity.filter(a => can(`${a.to}.view`)).length ? (
                         <ul className="activity">
-                            {stats.activity.map((a, i) => (
+                            {stats.activity.filter(a => can(`${a.to}.view`)).map((a, i) => (
                                 <li key={i} className="clickable" onClick={() => go(a.to, a.sub)}><i style={{ background: a.color }} />
                                     <div><b>{a.title}</b><span>{a.sub}</span></div>
                                     <time>{timeAgo(a.t)}</time>
@@ -635,7 +700,7 @@ function AdminDashboard() {
                     ) : <Empty text="Guruh ochilgach, bu yerda ko'rinadi" />}
                 </div>
 
-                <div className="card">
+                {can('teachers.view') && <div className="card">
                     <div className="card-head"><h3>Band o'qituvchilar</h3><button className="link" onClick={() => go('teachers')}>Hammasi →</button></div>
                     {stats.teacherLoad.length ? (
                         <ul className="rank">
@@ -647,7 +712,7 @@ function AdminDashboard() {
                             ))}
                         </ul>
                     ) : <Empty text="O'qituvchi qo'shilmagan" />}
-                </div>
+                </div>}
             </div>}
         </>
     );
@@ -673,7 +738,7 @@ function AdminDashboard() {
             return (<>
                 <PageHead title="O'quvchilar" sub={`Jami ${students.length} ta o'quvchi · ro'yxat va profillar nazorati`} action={<div className="head-actions">
                     <button className="btn ghost" onClick={exportCsv} disabled={!list.length}><Download size={16} /> Eksport (CSV)</button>
-                    <button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button></div>} />
+                    {can('students.edit') && <button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button>}</div>} />
                 <div className="mini-stats">
                     <div className="card"><span className="ms-ico"><GraduationCap size={20} /></span><div><b>{students.length}</b><span>Jami o'quvchilar</span></div></div>
                     <div className="card"><span className="ms-ico g"><CheckCircle2 size={20} /></span><div><b>{month}</b><span>Shu oy qo'shilgan</span></div></div>
@@ -692,10 +757,9 @@ function AdminDashboard() {
                                 <td className="muted">@{u.username}</td>
                                 <td>{(() => { const mine = groups.filter(g => (g.students || []).some(x => x.id === u.id)); return mine.length ? <span className="tchips">{mine.slice(0, 2).map(g => <i key={g.id}>{g.name}</i>)}{mine.length > 2 && <i className="more">+{mine.length - 2}</i>}</span> : <span className="muted">Guruhsiz</span>; })()}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
-                                <td className="right" onClick={e => e.stopPropagation()}>
+                                <td className="right" onClick={e => e.stopPropagation()}>{can('students.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button>
-                                </td>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="5"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
@@ -722,7 +786,7 @@ function AdminDashboard() {
         const headBtns = (onExport, disabled, addLabel, onAdd) => (
             <div className="head-actions">
                 <button className="btn ghost" onClick={onExport} disabled={disabled}><Download size={16} /> Eksport (CSV)</button>
-                <button className="btn primary" onClick={onAdd}><Plus size={17} /> {addLabel}</button>
+                {can(`${page}.edit`) && <button className="btn primary" onClick={onAdd}><Plus size={17} /> {addLabel}</button>}
             </div>
         );
 
@@ -744,10 +808,9 @@ function AdminDashboard() {
                                 <td className="muted">@{u.username}</td>
                                 <td>{u.n ? <button className="linkish" onClick={e => { e.stopPropagation(); go('groups', u.name); }}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
-                                <td className="right" onClick={e => e.stopPropagation()}>
+                                <td className="right" onClick={e => e.stopPropagation()}>{can('teachers.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button>
-                                </td>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="5"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
@@ -789,10 +852,9 @@ function AdminDashboard() {
                                 <td>{c.n ? <span>{c.n} ta guruh</span> : <span className="muted">0 ta</span>}</td>
                                 <td>{c.tNames.length ? <span className="tchips">{c.tNames.slice(0, 2).map(n => <i key={n}>{n.split(' ').slice(0, 2).join(' ')}</i>)}{c.tNames.length > 2 && <i className="more">+{c.tNames.length - 2}</i>}</span> : <span className="muted">Tayinlanmagan</span>}</td>
                                 <td className="muted">{c.created_at ? timeAgo(c.created_at) : '-'}</td>
-                                <td className="right" onClick={e => e.stopPropagation()}>
+                                <td className="right" onClick={e => e.stopPropagation()}>{can('courses.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditCourse(c)}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button>
-                                </td>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="6"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
                     </table></div>
@@ -821,12 +883,57 @@ function AdminDashboard() {
                                 <td>{g.teacher?.name ? <button className="linkish" onClick={e => { e.stopPropagation(); go('teachers', g.teacher.name); }}>{g.teacher.name}</button> : '-'}</td>
                                 <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
                                 <td><span className="chip"><Users size={13} /> {g.students_count ?? (g.students || []).length} ta</span></td>
-                                <td className="right" onClick={e => e.stopPropagation()}>
+                                <td className="right" onClick={e => e.stopPropagation()}>{can('groups.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditGroup(g)}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button>
-                                </td>
+                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="6"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
+                    </table></div>
+                </div></>);
+        }
+        if (page === 'staff') {
+            const summ = (r) => PERM_SECTIONS.map(([k, l]) => { const p = r.permissions || []; return p.includes(`${k}.edit`) ? `${l}: to'liq` : p.includes(`${k}.view`) ? `${l}: ko'rish` : null; }).filter(Boolean);
+            return (<>
+                <PageHead title="Xodimlar va rollar" sub="Kim nimani ko'rishi va qila olishini shu yerda belgilaysiz"
+                    action={<div className="head-actions">
+                        <button className="btn ghost" onClick={() => { setEditId(null); setNewRole({ name: '', permissions: [] }); setModal('role'); }}><Plus size={16} /> Rol qo'shish</button>
+                        <button className="btn primary" onClick={() => { setEditId(null); setNewStaff({ name: '', username: '', password: '', role_id: roles[0]?.id || '' }); setModal('staff'); }}><Plus size={17} /> Xodim qo'shish</button></div>} />
+                <div className="card">
+                    <div className="card-head"><div><h3>Rollar</h3><small className="mono-sub">Har bir rolga qaysi bo'limlar ochiq ekanini belgilang</small></div></div>
+                    <div className="table-wrap"><table>
+                        <thead><tr><th>Rol</th><th>Ruxsatlar</th><th>Xodimlar</th><th className="right">Amallar</th></tr></thead>
+                        <tbody>
+                            <tr><td><b>Owner</b><div className="muted" style={{ fontSize: 12 }}>Tizim egasi</div></td><td><span className="tchips"><i>Hamma narsa</i><i>Xodimlar va rollar</i><i>Kompaniya sozlamalari</i></span></td><td className="muted">{staffList.filter(u => u.is_owner).length} ta</td><td className="right muted">O'zgartirib bo'lmaydi</td></tr>
+                            <tr><td><b>O'qituvchi</b><div className="muted" style={{ fontSize: 12 }}>Avtomatik rol</div></td><td><span className="tchips"><i>O'z guruhlari</i><i>O'z o'quvchilari</i></span></td><td className="muted">{teachers.length} ta</td><td className="right muted">O'zgartirib bo'lmaydi</td></tr>
+                            {roles.map(r => (
+                                <tr key={r.id}>
+                                    <td><b>{r.name}</b></td>
+                                    <td>{summ(r).length ? <span className="tchips">{summ(r).map(t => <i key={t}>{t}</i>)}</span> : <span className="muted">Faqat Dashboard</span>}</td>
+                                    <td className="muted">{r.users_count} ta</td>
+                                    <td className="right">
+                                        <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(r.id); setNewRole({ name: r.name, permissions: r.permissions || [] }); setModal('role'); }}><Pencil size={15} /></button>
+                                        <button className="icon-btn danger" title="O'chirish" onClick={() => deleteRole(r)}><Trash2 size={15} /></button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table></div>
+                </div>
+                <div className="card" style={{ marginTop: 16 }}>
+                    <div className="card-head"><div><h3>Xodimlar</h3><small className="mono-sub">Dashboardga kira oladigan xodimlar</small></div></div>
+                    <div className="table-wrap"><table>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
+                        <tbody>{staffList.length ? staffList.map(u => (
+                            <tr key={u.id}>
+                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b></div></div></td>
+                                <td className="muted">@{u.username}</td>
+                                <td>{u.is_owner ? <span className="dbadge">Owner</span> : (u.role?.name || <span className="muted">Rolsiz</span>)}</td>
+                                <td className="right">
+                                    <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, password: '', role_id: u.role_id || '', owner: u.is_owner }); setModal('staff'); }}><Pencil size={15} /></button>
+                                    {!u.is_owner && <button className="icon-btn danger" title="O'chirish" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button>}
+                                </td>
+                            </tr>
+                        )) : <tr><td colSpan="4"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
@@ -927,10 +1034,10 @@ function AdminDashboard() {
 
                 <div className="set-col">
                     <div className="card">
-                        <div className="card-head"><div><h3><User size={17} /> Administrator profili</h3><small className="mono-sub">Hisob ma'lumotlari</small></div></div>
+                        <div className="card-head"><div><h3><User size={17} /> Profil</h3><small className="mono-sub">Hisob ma'lumotlari</small></div></div>
                         <dl className="kv">
                             <div><dt>Ism</dt><dd>{adminName}</dd></div>
-                            <div><dt>Rol</dt><dd>Administrator</dd></div>
+                            <div><dt>Rol</dt><dd>{roleLabel}</dd></div>
                             <div><dt>Markaz</dt><dd>{company.name}{company.tagline ? ` · ${company.tagline}` : ''}</dd></div>
                         </dl>
                     </div>
@@ -960,6 +1067,8 @@ function AdminDashboard() {
         const STATUS = { saving: 'Saqlanmoqda…', saved: 'Serverga saqlandi — hamma panelda ko\'rinadi', local: 'Serverga saqlanmadi (faqat shu brauzerda). Backend yangilanganmi?' };
         return (
             <div className="co-body">
+                {!isOwner && <p className="hint" style={{ margin: 0 }}>Kompaniya ma'lumotlarini faqat Owner o'zgartira oladi.</p>}
+                <fieldset disabled={!isOwner} style={{ display: 'contents', border: 0, margin: 0, padding: 0, minWidth: 0 }}>
                 <div className="co-hero">
                     <label className="co-logo big up" title="Logotip yuklash">
                         {company.logo ? <img src={company.logo} alt="" /> : (company.name || 'S').slice(0, 1).toUpperCase()}
@@ -1005,6 +1114,7 @@ function AdminDashboard() {
                     ))}
                     <label><span><Send size={13} /> Instagram</span><input value={company.instagram || ''} onChange={e => setCo({ instagram: e.target.value })} placeholder="@markaz" /></label>
                 </div>
+                </fieldset>
                 <p className={`hint${coStatus === 'local' ? ' bad' : ''}`}>{STATUS[coStatus] || "O'zgarishlar avtomatik saqlanadi."}</p>
                 <div className="co-actions">
                     <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(card); notify('Kontakt nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Kontaktni nusxalash</button>
@@ -1098,7 +1208,7 @@ function AdminDashboard() {
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand"><div className="brand-logo">{company.logo ? <img src={company.logo} alt="" /> : <Shield size={22} />}</div><div><b>{company.name}</b><span>{company.tagline}</span></div></div>
                 <nav>
-                    {MENU.map(m => (
+                    {menu.map(m => (
                         <button key={m.id} className={page === m.id ? 'active' : ''} onClick={() => go(m.id)}>
                             <m.icon size={19} />{m.label}
                             {counts[m.id] !== undefined && <em className="nav-count">{counts[m.id]}</em>}
@@ -1108,12 +1218,12 @@ function AdminDashboard() {
                 <div className="acct-wrap" ref={acctRef}>
                     <button className="acct" onClick={() => setAcctOpen(o => !o)} aria-expanded={acctOpen}>
                         <span className="avatar lg">{initials(adminName)}</span>
-                        <div><b>{adminName}</b><span>Administrator</span></div>
+                        <div><b>{adminName}</b><span>{roleLabel}</span></div>
                         <ChevronDown size={16} className={acctOpen ? 'flip' : ''} />
                     </button>
                     {acctOpen && <div className="acct-menu">
                         <div className="am-head"><span className="avatar lg">{initials(adminName)}</span>
-                            <div><b>{adminName}</b><span>{loadError ? 'Server ulanmagan' : lastSync ? `Yangilangan: ${lastSync.toTimeString().slice(0, 5)}` : 'Administrator'}</span></div></div>
+                            <div><b>{adminName}</b><span>{loadError ? 'Server ulanmagan' : lastSync ? `Yangilangan: ${lastSync.toTimeString().slice(0, 5)}` : roleLabel}</span></div></div>
                         <div className="am-label">Mavzu</div>
                         <div className="am-dots">{ALL_THEMES.map(t => <button key={t.id} title={t.label} className={themeId === t.id ? 'on' : ''} style={{ background: `linear-gradient(135deg, ${t.dot[0]} 50%, ${t.dot[1]} 50%)` }} onClick={(e) => applyTheme(t.id, e)} />)}</div>
                         <button className="am-more" onClick={() => { setAcctOpen(false); setModal('themes'); }}><Palette size={14} /> Barcha mavzular va ranglar…</button>
@@ -1187,7 +1297,7 @@ function AdminDashboard() {
                 <div className={`modal-bg${modal === 'themes' ? ' themes-bg' : ''}`} onClick={closeModal}>
                     <div className={`modal${modal === 'themes' ? ' themes-modal' : ''}`} onClick={e => e.stopPropagation()}>
                         <div className="modal-head">
-                            <h3>{isUserModal ? (editId ? (modal === 'student' ? "O'quvchini tahrirlash" : "O'qituvchini tahrirlash") : modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'course' ? (editId ? 'Kursni tahrirlash' : 'Yangi kurs') : modal === 'help' ? 'Tezkor tugmalar' : modal === 'themes' ? 'Mavzular' : (editId ? 'Guruhni tahrirlash' : 'Yangi guruh')}</h3>
+                            <h3>{isUserModal ? (editId ? (modal === 'student' ? "O'quvchini tahrirlash" : "O'qituvchini tahrirlash") : modal === 'student' ? "Yangi o'quvchi" : "Yangi o'qituvchi") : modal === 'role' ? (editId ? 'Rolni tahrirlash' : 'Yangi rol') : modal === 'staff' ? (editId ? 'Xodimni tahrirlash' : 'Yangi xodim') : modal === 'course' ? (editId ? 'Kursni tahrirlash' : 'Yangi kurs') : modal === 'help' ? 'Tezkor tugmalar' : modal === 'themes' ? 'Mavzular' : (editId ? 'Guruhni tahrirlash' : 'Yangi guruh')}</h3>
                             <button className="icon-btn" onClick={closeModal}><X size={18} /></button>
                         </div>
 
@@ -1210,6 +1320,41 @@ function AdminDashboard() {
                                     <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId} minLength={editId ? undefined : 3} /></label>
                                 </div>
                                 <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : 'Profilni yaratish'}</button>
+                            </form>
+                        )}
+
+                        {modal === 'role' && (
+                            <form className="form" onSubmit={saveRole}>
+                                <label>Rol nomi<input placeholder="Masalan: Qabul menejeri" value={newRole.name} onChange={e => setNewRole({ ...newRole, name: e.target.value })} required /></label>
+                                <div className="perm-grid">
+                                    <div className="perm-h"><span>Bo'lim</span><span>Ko'rish</span><span>Tahrirlash</span></div>
+                                    {PERM_SECTIONS.map(([k, l]) => (
+                                        <div className="perm-r" key={k}><b>{l}</b>
+                                            <label><input type="checkbox" checked={newRole.permissions.includes(`${k}.view`)} onChange={() => togglePerm(`${k}.view`)} /></label>
+                                            <label><input type="checkbox" checked={newRole.permissions.includes(`${k}.edit`)} onChange={() => togglePerm(`${k}.edit`)} /></label>
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="hint">Dashboard va Sozlamalar hammaga ochiq. "Tahrirlash" qo'shish, o'zgartirish va o'chirishga ruxsat beradi.</p>
+                                <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : "Rolni qo'shish"}</button>
+                            </form>
+                        )}
+
+                        {modal === 'staff' && (
+                            <form className="form" onSubmit={saveStaff}>
+                                <label>F.I.SH<input value={newStaff.name} onChange={e => setNewStaff({ ...newStaff, name: e.target.value })} required /></label>
+                                <div className="two">
+                                    <label>Login<input value={newStaff.username} onChange={e => setNewStaff({ ...newStaff, username: e.target.value })} required /></label>
+                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol'}<input type="text" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : ''} value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} required={!editId} /></label>
+                                </div>
+                                {!newStaff.owner && <label>Rol
+                                    <select value={newStaff.role_id} onChange={e => setNewStaff({ ...newStaff, role_id: e.target.value })} required>
+                                        <option value="">Rolni tanlang</option>
+                                        {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                                    </select>
+                                </label>}
+                                {!roles.length && !newStaff.owner && <p className="hint bad">Avval "Rol qo'shish" orqali rol yarating.</p>}
+                                <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : "Xodimni qo'shish"}</button>
                             </form>
                         )}
 
@@ -1266,8 +1411,8 @@ function AdminDashboard() {
                                 <h3>{c.name}</h3>
                                 <span className="dbadge">{gs.length ? 'Faol' : 'Guruhsiz'}</span>
                                 <span className="grow" />
-                                <button className="btn ghost sm" onClick={() => { setDrawer(null); openEditCourse(c); }}><Pencil size={14} /> Tahrirlash</button>
-                                <button className="btn danger sm" onClick={() => { setDrawer(null); deleteCourse(c); }}><Trash2 size={14} /> O'chirish</button>
+                                {can('courses.edit') && <><button className="btn ghost sm" onClick={() => { setDrawer(null); openEditCourse(c); }}><Pencil size={14} /> Tahrirlash</button>
+                                <button className="btn danger sm" onClick={() => { setDrawer(null); deleteCourse(c); }}><Trash2 size={14} /> O'chirish</button></>}
                                 <button className="icon-btn" onClick={() => setDrawer(null)}><X size={18} /></button>
                             </div>
                             <div className="dtabs">{[['info', 'Umumiy'], ['groups', `Guruhlar (${gs.length})`], ['teachers', `O'qituvchilar (${ts.length})`]].map(([id, l]) => <button key={id} className={drawerTab === id ? 'on' : ''} onClick={() => setDrawerTab(id)}>{l}</button>)}</div>
@@ -1307,17 +1452,17 @@ function AdminDashboard() {
                                 <h3>{g.name}</h3>
                                 <span className="dbadge">{g.course?.name || 'Kurssiz'}</span>
                                 <span className="grow" />
-                                <button className="btn ghost sm" onClick={() => { setGDrawer(null); openEditGroup(g); }}><Pencil size={14} /> Tahrirlash</button>
-                                <button className="btn danger sm" onClick={() => { setGDrawer(null); deleteGroup(g); }}><Trash2 size={14} /> O'chirish</button>
+                                {can('groups.edit') && <><button className="btn ghost sm" onClick={() => { setGDrawer(null); openEditGroup(g); }}><Pencil size={14} /> Tahrirlash</button>
+                                <button className="btn danger sm" onClick={() => { setGDrawer(null); deleteGroup(g); }}><Trash2 size={14} /> O'chirish</button></>}
                                 <button className="icon-btn" onClick={() => setGDrawer(null)}><X size={18} /></button>
                             </div>
-                            <div className="dtabs">{[['info', 'Umumiy'], ['students', `O'quvchilar (${mem.length})`], ['add', "O'quvchi qo'shish"]].map(([id, l]) => <button key={id} className={gDrawer.tab === id ? 'on' : ''} onClick={() => setD({ tab: id })}>{l}</button>)}</div>
+                            <div className="dtabs">{[['info', 'Umumiy'], ['students', `O'quvchilar (${mem.length})`], ...(can('groups.edit') ? [['add', "O'quvchi qo'shish"]] : [])].map(([id, l]) => <button key={id} className={gDrawer.tab === id ? 'on' : ''} onClick={() => setD({ tab: id })}>{l}</button>)}</div>
                             <div className="dbody">
                                 {gDrawer.tab === 'info' && <div className="dcard"><h4>Guruh ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
                                 {gDrawer.tab === 'students' && (mem.length ? mem.map(x => (
                                     <div className="dcard" key={x.id}>
                                         <div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>@{x.username}</small></span></span>
-                                            <button className="icon-btn danger" title="Guruhdan chiqarish" disabled={busy} onClick={() => putGroupStudents(g, mem.filter(m => m.id !== x.id).map(m => m.id), "O'quvchi guruhdan chiqarildi")}><X size={15} /></button></div>
+                                            {can('groups.edit') && <button className="icon-btn danger" title="Guruhdan chiqarish" disabled={busy} onClick={() => putGroupStudents(g, mem.filter(m => m.id !== x.id).map(m => m.id), "O'quvchi guruhdan chiqarildi")}><X size={15} /></button>}</div>
                                     </div>
                                 )) : <Empty text="Bu guruhda hali o'quvchi yo'q" />)}
                                 {gDrawer.tab === 'add' && (<>
@@ -1358,15 +1503,15 @@ function AdminDashboard() {
                                 <h3>{u.name}</h3>
                                 <span className="dbadge">{isT ? "O'qituvchi" : "O'quvchi"}</span>
                                 <span className="grow" />
-                                <button className="btn ghost sm" onClick={() => { setPDrawer(null); openEditUser(u, pDrawer.role); }}><Pencil size={14} /> Tahrirlash</button>
-                                <button className="btn danger sm" onClick={() => { setPDrawer(null); deleteUser(u.id, pDrawer.role, u.name); }}><Trash2 size={14} /> O'chirish</button>
+                                {can(`${pDrawer.role}s.edit`) && <><button className="btn ghost sm" onClick={() => { setPDrawer(null); openEditUser(u, pDrawer.role); }}><Pencil size={14} /> Tahrirlash</button>
+                                <button className="btn danger sm" onClick={() => { setPDrawer(null); deleteUser(u.id, pDrawer.role, u.name); }}><Trash2 size={14} /> O'chirish</button></>}
                                 <button className="icon-btn" onClick={() => setPDrawer(null)}><X size={18} /></button>
                             </div>
                             <div className="dtabs">{tabs.map(([id, l]) => <button key={id} className={pDrawer.tab === id ? 'on' : ''} onClick={() => setT(id)}>{l}</button>)}</div>
                             <div className="dbody">
                                 {pDrawer.tab === 'info' && <div className="dcard"><h4>{isT ? "O'qituvchi" : "O'quvchi"} ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
                                 {pDrawer.tab === 'groups' && (mine.length ? mine.map(g => (
-                                    <div className="dcard dlink" key={g.id} onClick={() => { setPDrawer(null); openGroupDrawer(g); setPage('groups'); }}>
+                                    <div className="dcard dlink" key={g.id} onClick={() => { if (!can('groups.view')) return; setPDrawer(null); openGroupDrawer(g); setPage('groups'); }}>
                                         <div className="drow"><b>{g.name}</b><span>{g.course?.name || '-'}</span></div>
                                         <div className="drow"><span>{isT ? `${g.students_count ?? (g.students || []).length} ta o'quvchi` : (g.teacher?.name || 'Tayinlanmagan')}</span><span>{g.days} · {String(g.start_time || '').slice(0, 5)}</span></div>
                                     </div>
