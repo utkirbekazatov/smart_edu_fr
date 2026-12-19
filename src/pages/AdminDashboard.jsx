@@ -167,6 +167,7 @@ function AdminDashboard() {
     const [cFilter, setCFilter] = useState('all');
     const [cSort, setCSort] = useState('name');
     const [drawer, setDrawer] = useState(null);
+    const [stuModal, setStuModal] = useState(null);
     const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
     const [acctOpen, setAcctOpen] = useState(false);
@@ -349,7 +350,7 @@ function AdminDashboard() {
     }, [prefs.autoRefresh, fetchData]);
 
     useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape') { setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
+        const onKey = (e) => { if (e.key === 'Escape') { setStuModal(null); setDrawer(null); setModal(null); setEditId(null); setConfirmDel(null); setReturnTo(null); setSearchOpen(false); setAcctOpen(false); setCoOpen(false); } };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
@@ -395,6 +396,11 @@ function AdminDashboard() {
     // Tahrirlash oynasini ochish
     const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', role }); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
+    const openGroupStudents = (g) => setStuModal({ g, sel: new Set((g.students || []).map(x => x.id)), q: '' });
+    const saveGroupStudents = async () => {
+        const ok = await run(() => axios.put(`${API}/admin/groups/${stuModal.g.id}/students`, { student_ids: [...stuModal.sel] }, { headers }), "O'quvchilar saqlandi", 'Saqlashda xatolik');
+        if (ok) { setStuModal(null); fetchData(); }
+    };
     const openEditGroup = (g) => { setEditId(g.id); setNewGroup({ name: g.name, course_id: g.course_id, teacher_id: g.teacher_id, days: g.days, start_time: String(g.start_time).slice(0, 5) }); setModal('group'); };
     // O'chirish: dastur ichidagi tasdiqlash oynasi orqali
     const askDelete = (text, warn, url, okText) => setConfirmDel({
@@ -678,18 +684,19 @@ function AdminDashboard() {
                         <div className="search mini"><Search size={15} /><input placeholder="Ism yoki login..." value={query} onChange={e => setQuery(e.target.value)} /></div>
                     </div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: STU-{String(u.id).padStart(4, '0')}</small></div></div></td>
                                 <td className="muted">@{u.username}</td>
+                                <td>{(() => { const mine = groups.filter(g => (g.students || []).some(x => x.id === u.id)); return mine.length ? <span className="tchips">{mine.slice(0, 2).map(g => <i key={g.id}>{g.name}</i>)}{mine.length > 2 && <i className="more">+{mine.length - 2}</i>}</span> : <span className="muted">Guruhsiz</span>; })()}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right">
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button>
                                 </td>
                             </tr>
-                        )) : <tr><td colSpan="4"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="5"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
@@ -805,14 +812,14 @@ function AdminDashboard() {
                 <div className="card">
                     {filterBar([['all', 'Barchasi', groups.length], ['today', 'Bugun', todayN], ['toq', 'Toq', toqN], ['juft', 'Juft', juftN]], gFilter, setGFilter, "Guruh, kurs yoki ustoz...")}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>O'quvchilar</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(g => (
                             <tr key={g.id}>
                                 <td><div className="person"><span className="avatar sq">{String(g.name).slice(0, 2).toUpperCase()}</span><div className="pn"><b>{g.name}</b><small>ID: {code('GRP', g.id)}</small></div></div></td>
                                 <td>{g.course?.name ? <button className="linkish" onClick={() => go('courses', g.course.name)}>{g.course.name}</button> : '-'}</td>
                                 <td>{g.teacher?.name ? <button className="linkish" onClick={() => go('teachers', g.teacher.name)}>{g.teacher.name}</button> : '-'}</td>
                                 <td className="muted"><span className="chip"><Clock size={13} /> {g.days} · {String(g.start_time).slice(0, 5)}</span></td>
-                                <td className="muted">{g.created_at ? timeAgo(g.created_at) : '-'}</td>
+                                <td><button className="btn ghost sm" onClick={() => openGroupStudents(g)}><Users size={14} /> {g.students_count ?? (g.students || []).length} ta · Boshqarish</button></td>
                                 <td className="right">
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditGroup(g)}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button>
@@ -1279,6 +1286,32 @@ function AdminDashboard() {
                                 )) : <Empty text="O'qituvchi tayinlanmagan" />)}
                             </div>
                         </aside>
+                    </div>
+                );
+            })()}
+            {stuModal && (() => {
+                const { g, sel, q: sq } = stuModal;
+                const all = students.filter(x => !sq || `${x.name} ${x.username}`.toLowerCase().includes(sq.toLowerCase()));
+                const toggle = (id) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setStuModal({ ...stuModal, sel: n }); };
+                return (
+                    <div className="modal-bg" onClick={() => setStuModal(null)}>
+                        <div className="modal" onClick={e => e.stopPropagation()}>
+                            <div className="modal-head"><h3>{g.name}: o'quvchilar</h3><button className="icon-btn" onClick={() => setStuModal(null)}><X size={18} /></button></div>
+                            <div className="search mini" style={{ marginBottom: 10 }}><Search size={15} /><input placeholder="O'quvchi qidirish..." value={sq} onChange={e => setStuModal({ ...stuModal, q: e.target.value })} /></div>
+                            <div className="stu-pick">
+                                {all.length ? all.map(x => (
+                                    <label key={x.id} className={`stu-row${sel.has(x.id) ? ' on' : ''}`}>
+                                        <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggle(x.id)} />
+                                        <span className="avatar">{initials(x.name)}</span>
+                                        <span className="pn"><b>{x.name}</b><small>@{x.username}</small></span>
+                                    </label>
+                                )) : <Empty text={students.length ? 'Hech narsa topilmadi' : "Avval o'quvchi qo'shing"} />}
+                            </div>
+                            <div className="two-btn" style={{ marginTop: 14 }}>
+                                <span className="hint" style={{ alignSelf: 'center' }}>Tanlangan: {sel.size} ta</span>
+                                <button className="btn primary" disabled={busy} onClick={saveGroupStudents}><Check size={15} /> Saqlash</button>
+                            </div>
+                        </div>
                     </div>
                 );
             })()}
