@@ -8,7 +8,7 @@ import { readCachedCompany, cacheCompany, fetchCompany, saveCompany, inkFor, shr
 import { THEMES, AUTO_THEME, ALL_THEMES, ACCENTS, ORBS, CYBER_PAL, customVars, CyberHud, MusicBg, DaftarBg } from './themeKit';
 import {
     LayoutDashboard, GraduationCap, Users, BookOpen, Layers, Settings, LogOut,
-    Search, Music, Plus, Pencil, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
+    Search, Music, Plus, Pencil, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Upload, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
 const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
@@ -737,7 +737,8 @@ function AdminDashboard() {
             };
             return (<>
                 <PageHead title="O'quvchilar" sub={`Jami ${students.length} ta o'quvchi · ro'yxat va profillar nazorati`} action={<div className="head-actions">
-                    <button className="btn ghost" onClick={exportCsv} disabled={!list.length}><Download size={16} /> Eksport (CSV)</button>
+                    <button className="btn ghost icon-only" title="CSV yuklab olish" aria-label="CSV yuklab olish" onClick={exportCsv} disabled={!list.length}><Download size={17} /></button>
+                    {can('students.edit') && <button className="btn ghost" title="CSV fayldan import" onClick={() => notify("Import tez orada qo'shiladi")}><Upload size={16} /> Import</button>}
                     {can('students.edit') && <button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button>}</div>} />
                 <div className="mini-stats">
                     <div className="card"><span className="ms-ico"><GraduationCap size={20} /></span><div><b>{students.length}</b><span>Jami o'quvchilar</span></div></div>
@@ -785,7 +786,8 @@ function AdminDashboard() {
         );
         const headBtns = (onExport, disabled, addLabel, onAdd) => (
             <div className="head-actions">
-                <button className="btn ghost" onClick={onExport} disabled={disabled}><Download size={16} /> Eksport (CSV)</button>
+                <button className="btn ghost icon-only" title="CSV yuklab olish" aria-label="CSV yuklab olish" onClick={onExport} disabled={disabled}><Download size={17} /></button>
+                {can(`${page}.edit`) && <button className="btn ghost" title="CSV fayldan import" onClick={() => notify("Import tez orada qo'shiladi")}><Upload size={16} /> Import</button>}
                 {can(`${page}.edit`) && <button className="btn primary" onClick={onAdd}><Plus size={17} /> {addLabel}</button>}
             </div>
         );
