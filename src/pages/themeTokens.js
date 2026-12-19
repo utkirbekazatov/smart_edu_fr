@@ -266,4 +266,6 @@ ${P} .sw::after{box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .perm-r{border-top:1px solid var(--t-line,rgba(255,255,255,.08))}
 .perm-h span:not(:first-child),.perm-r label{text-align:center;display:grid;place-items:center}
 .perm-r input{width:18px;height:18px;accent-color:var(--t-accent,#38bdf8)}
+
+.btn.icon-only{padding-left:12px;padding-right:12px}
 `;
