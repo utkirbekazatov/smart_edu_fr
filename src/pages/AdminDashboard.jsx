@@ -375,18 +375,22 @@ function AdminDashboard() {
         const t0 = performance.now();
         try {
             const needUsers = perms.includes('students.view') || perms.includes('teachers.view');
-            const [users, edu, grp] = await Promise.all([
+            const names = ["O'quvchi/o'qituvchi", 'Kurslar', 'Guruhlar'];
+            const res = await Promise.allSettled([
                 needUsers ? axios.get(`${API}/admin/users`, { headers }) : Promise.resolve({ data: {} }),
                 axios.get(`${API}/courses`, { headers }),
                 axios.get(`${API}/groups`, { headers }),
             ]);
-            setTeachers(users.data?.teachers || []);
-            setStudents(users.data?.students || []);
-            setCourses(Array.isArray(edu.data) ? edu.data : []);
-            setGroups(Array.isArray(grp.data) ? grp.data : []);
+            const val = (i) => (res[i].status === 'fulfilled' ? res[i].value.data : null);
+            setTeachers(val(0)?.teachers || []);
+            setStudents(val(0)?.students || []);
+            setCourses(Array.isArray(val(1)) ? val(1) : []);
+            setGroups(Array.isArray(val(2)) ? val(2) : []);
+            const bad = res.map((r, i) => (r.status === 'rejected' ? `${names[i]}: ${r.reason?.response ? 'server xatosi ' + r.reason.response.status : 'ulanib bo\'lmadi (server 500 yoki o\'chiq)'}` : null)).filter(Boolean);
+            if (bad.length === res.length) throw new Error(bad.join(' · '));
             setApiMs(Math.round(performance.now() - t0));
             setLastSync(new Date());
-            setLoadError('');
+            setLoadError(bad.join(' · '));
         } catch (error) {
             setLoadError(error.response?.data?.message || error.message);
         } finally {
@@ -1601,7 +1605,7 @@ function AdminDashboard() {
                         <div className="modal-head"><h3>Taklif tayyor</h3><button className="icon-btn" onClick={() => setInviteInfo(null)}><X size={18} /></button></div>
                         {inviteInfo.mail_sent
                             ? <p style={{ margin: '4px 0 10px', fontSize: 15 }}><b>{inviteInfo.name}</b> ga <b>{inviteInfo.email}</b> manziliga taklif yuborildi. U havola orqali parolini o'zi o'rnatadi.</p>
-                            : <p className="hint bad" style={{ margin: '4px 0 10px' }}>{inviteInfo.email ? "Email yuborilmadi (pochta xizmati sozlanmagan bo'lishi mumkin)." : "Email kiritilmagan."} Havolani o'zingiz {inviteInfo.name} ga yuboring:</p>}
+                            : <p className="hint bad" style={{ margin: '4px 0 10px' }}>{inviteInfo.email ? "Email yuborilmadi." : "Email kiritilmagan."}{inviteInfo.mail_error && <><br /><b>Sabab: {inviteInfo.mail_error}</b><br /></>} Havolani o'zingiz {inviteInfo.name} ga yuboring:</p>}
                         <div style={{ display: 'flex', gap: 8 }}>
                             <input readOnly value={inviteInfo.invite_url} onFocus={e => e.target.select()} style={{ flex: 1, minWidth: 0, background: 'rgba(255,255,255,.05)', color: 'inherit', border: '1px solid rgba(255,255,255,.14)', borderRadius: 10, padding: '9px 12px', font: 'inherit', fontSize: 13 }} />
                             <button className="btn ghost" onClick={() => { try { navigator.clipboard.writeText(inviteInfo.invite_url); notify('Havola nusxalandi'); } catch { notify('Nusxalab bo\'lmadi', 'err'); } }}><Copy size={15} /> Nusxalash</button>
