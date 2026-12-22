@@ -199,7 +199,7 @@ function AdminDashboard() {
     const [roles, setRoles] = useState([]);
     const [staffList, setStaffList] = useState([]);
     const [newRole, setNewRole] = useState({ name: '', permissions: [] });
-    const [newStaff, setNewStaff] = useState({ name: '', username: '', password: '', role_id: '', permissions: [] });
+    const [newStaff, setNewStaff] = useState({ name: '', username: '', email: '', password: '', role_id: '', permissions: [] });
     const [pDrawer, setPDrawer] = useState(null);
     const [drawerTab, setDrawerTab] = useState('info');
     const [gFilter, setGFilter] = useState('all');
@@ -302,7 +302,7 @@ function AdminDashboard() {
     }, []);
     useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
 
-    const [newUser, setNewUser] = useState({ name: '', username: '', password: '', role: 'student' });
+    const [newUser, setNewUser] = useState({ name: '', username: '', password: '', email: '', role: 'student' });
     const [newCourse, setNewCourse] = useState({ name: '', price: '', description: '' });
     const [newGroup, setNewGroup] = useState({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' });
     const [pw, setPw] = useState({ old_password: '', new_password: '' });
@@ -424,10 +424,12 @@ function AdminDashboard() {
 
     const createUser = async (e) => {
         e.preventDefault();
+        const email = (newUser.email || '').trim();
+        if (!email) return notify('Email manzilini kiriting', 'err');
         const ok = editId
-            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, email: newUser.email || null, password: newUser.password || null, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
+            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, email, password: newUser.password || null, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
                 "Ma'lumotlar yangilandi", 'Saqlashda xatolik')
-            : await run(() => axios.post(`${API}/admin/create-user`, { ...newUser, password: newUser.password || null, email: newUser.email || null }, { headers }),
+            : await run(() => axios.post(`${API}/admin/create-user`, { ...newUser, password: newUser.password || null, email }, { headers }),
                 'Profil yaratildi', 'Profil yaratishda xatolik');
         if (ok) { if (!editId) showInvite(lastRes.current?.data?.invite, newUser.name); setModal(editId ? null : returnTo); setEditId(null); setReturnTo(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'student' }); fetchData(); }
     };
@@ -473,15 +475,19 @@ function AdminDashboard() {
     };
     const saveStaff = async (e) => {
         e.preventDefault();
+        const email = (newStaff.email || '').trim();
+        if (!email) return notify('Email manzilini kiriting', 'err');
         const rp = roles.find(r => String(r.id) === String(newStaff.role_id))?.permissions || [];
-        const body = { name: newStaff.name, username: newStaff.username, email: newStaff.email || null, role_id: newStaff.role_id || null, password: newStaff.password || null, permissions: sameSet(newStaff.permissions || [], rp) ? null : newStaff.permissions };
+        const body = { name: newStaff.name, username: newStaff.username, email, role_id: newStaff.role_id || null, password: newStaff.password || null, permissions: sameSet(newStaff.permissions || [], rp) ? null : newStaff.permissions };
         const ok = editId
             ? await run(() => axios.put(`${API}/admin/staff/${editId}`, body, { headers }), 'Xodim yangilandi', 'Saqlashda xatolik')
             : await run(() => axios.post(`${API}/admin/staff`, { ...body, password: newStaff.password || null }, { headers }), "Xodim qo'shildi", "Xodim qo'shishda xatolik");
-        if (ok) { if (!editId) showInvite(lastRes.current?.data?.invite, newStaff.name); setModal(null); setEditId(null); loadStaff(); }
+        if (ok) { if (!editId) showInvite(lastRes.current?.data?.invite, newStaff.name); setModal(null); setEditId(null); setNewStaff({ name: '', username: '', email: '', password: '', role_id: '', permissions: [] }); loadStaff(); }
     };
     const resendInvite = async (kind, u) => {
-        const ok = await run(() => axios.post(`${API}/admin/invite/${kind}/${u.id}`, u.email ? {} : { email: window.prompt('Email manzilini kiriting') }, { headers }), 'Taklif tayyorlandi', 'Taklif yuborilmadi');
+        const promptEmail = u.email ? null : (window.prompt('Email manzilini kiriting') || '').trim();
+        if (!u.email && !promptEmail) return;
+        const ok = await run(() => axios.post(`${API}/admin/invite/${kind}/${u.id}`, u.email ? {} : { email: promptEmail }, { headers }), 'Taklif tayyorlandi', 'Taklif yuborilmadi');
         if (ok) { showInvite(lastRes.current?.data, u.name); loadStaff(); }
     };
     const togglePerm = (perm) => setNewRole({ ...newRole, permissions: togglePermList(newRole.permissions, perm) });
@@ -576,8 +582,8 @@ function AdminDashboard() {
 
     const q = query.trim().toLowerCase();
     const match = (...vals) => !q || vals.some(v => String(v ?? '').toLowerCase().includes(q));
-    const fStudents = students.filter(s => match(s.name, s.username));
-    const fTeachers = teachers.filter(s => match(s.name, s.username));
+    const fStudents = students.filter(s => match(s.name, s.username, s.email));
+    const fTeachers = teachers.filter(s => match(s.name, s.username, s.email));
     const fCourses = courses.filter(c => match(c.name));
     const fGroups = groups.filter(g => match(g.name, g.course?.name, g.teacher?.name, g.days));
 
@@ -681,8 +687,8 @@ function AdminDashboard() {
                 {(can('students.edit') || can('teachers.edit') || can('courses.edit') || can('groups.edit')) ? <div className="card">
                     <div className="card-head"><h3>Tezkor amallar</h3><span className="tag">CMD</span></div>
                     <div className="quick">
-                        {can('students.edit') && <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>}
-                        {can('teachers.edit') && <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>}
+                        {can('students.edit') && <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'student' }); setModal('student'); }}><span style={{ background: 'rgba(56,189,248,0.14)', color: PALETTE[0] }}><GraduationCap size={22} /></span>O'quvchi qo'shish</button>}
+                        {can('teachers.edit') && <button onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'teacher' }); setModal('teacher'); }}><span style={{ background: 'rgba(129,140,248,0.14)', color: PALETTE[1] }}><Users size={22} /></span>O'qituvchi qo'shish</button>}
                         {can('courses.edit') && <button onClick={() => { setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); }}><span style={{ background: 'rgba(251,191,36,0.14)', color: PALETTE[3] }}><BookOpen size={22} /></span>Kurs qo'shish</button>}
                         {can('groups.edit') && <button onClick={() => { setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); setModal('group'); }}><span style={{ background: 'rgba(52,211,153,0.14)', color: PALETTE[2] }}><Layers size={22} /></span>Guruh ochish</button>}
                     </div>
@@ -773,11 +779,12 @@ function AdminDashboard() {
             const thisMonth = (u) => { if (!u.created_at) return false; const d = new Date(u.created_at); return d.getMonth() === nd.getMonth() && d.getFullYear() === nd.getFullYear(); };
             const week = students.filter(u => age(u) <= 7 * DAY).length;
             const month = students.filter(thisMonth).length;
-            const FILTERS = [['all', 'Barchasi', students.length], ['week', 'Oxirgi 7 kun', week], ['month', 'Shu oy', month]];
-            const list = fStudents.filter(u => stuFilter === 'all' || (stuFilter === 'week' ? age(u) <= 7 * DAY : thisMonth(u)));
+            const noEmail = students.filter(u => !u.email).length;
+            const FILTERS = [['all', 'Barchasi', students.length], ['no_email', 'Emailsiz', noEmail], ['week', 'Oxirgi 7 kun', week], ['month', 'Shu oy', month]];
+            const list = fStudents.filter(u => stuFilter === 'all' ? true : stuFilter === 'no_email' ? !u.email : stuFilter === 'week' ? age(u) <= 7 * DAY : thisMonth(u));
             const exportCsv = () => {
                 const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-                const rows = [['ID', 'Ism', 'Login', "Qo'shilgan"], ...list.map(u => [`STU-${String(u.id).padStart(4, '0')}`, u.name, u.username, u.created_at || ''])];
+                const rows = [['ID', 'Ism', 'Login', 'Email', "Qo'shilgan"], ...list.map(u => [`STU-${String(u.id).padStart(4, '0')}`, u.name, u.username, u.email || '', u.created_at || ''])];
                 const blob = new Blob(['\ufeff' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob); a.download = 'oquvchilar.csv'; a.click();
@@ -787,7 +794,7 @@ function AdminDashboard() {
                 <PageHead title="O'quvchilar" sub={`Jami ${students.length} ta o'quvchi · ro'yxat va profillar nazorati`} action={<div className="head-actions">
                     <button className="btn ghost icon-only" title="CSV yuklab olish" aria-label="CSV yuklab olish" onClick={exportCsv} disabled={!list.length}><Download size={17} /></button>
                     {can('students.edit') && <button className="btn ghost" title="CSV fayldan import" onClick={() => notify("Import tez orada qo'shiladi")}><Upload size={16} /> Import</button>}
-                    {can('students.edit') && <button className="btn primary" onClick={() => { setNewUser({ ...newUser, role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button>}</div>} />
+                    {can('students.edit') && <button className="btn primary" onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button>}</div>} />
                 <div className="mini-stats">
                     <div className="card"><span className="ms-ico"><GraduationCap size={20} /></span><div><b>{students.length}</b><span>Jami o'quvchilar</span></div></div>
                     <div className="card"><span className="ms-ico g"><CheckCircle2 size={20} /></span><div><b>{month}</b><span>Shu oy qo'shilgan</span></div></div>
@@ -796,27 +803,28 @@ function AdminDashboard() {
                 <div className="card">
                     <div className="filter-bar">
                         <div className="seg">{FILTERS.map(([id, l, n]) => <button key={id} className={stuFilter === id ? 'on' : ''} onClick={() => setStuFilter(id)}>{l} <em>{n}</em></button>)}</div>
-                        <div className="search mini"><Search size={15} /><input placeholder="Ism yoki login..." value={query} onChange={e => setQuery(e.target.value)} /></div>
+                        <div className="search mini"><Search size={15} /><input placeholder="Ism, login yoki email..." value={query} onChange={e => setQuery(e.target.value)} /></div>
                     </div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Email</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'student', id: u.id, tab: 'info' })}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: STU-{String(u.id).padStart(4, '0')}</small></div></div></td>
                                 <td className="muted">@{u.username}</td>
+                                <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
                                 <td>{(() => { const mine = groups.filter(g => (g.students || []).some(x => x.id === u.id)); return mine.length ? <span className="tchips">{mine.slice(0, 2).map(g => <i key={g.id}>{g.name}</i>)}{mine.length > 2 && <i className="more">+{mine.length - 2}</i>}</span> : <span className="muted">Guruhsiz</span>; })()}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('students.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
-                        )) : <tr><td colSpan="5"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="6"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
         const download = (name, rows) => {
             const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-            const blob = new Blob(['﻿' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+            const blob = new Blob(['\ufeff' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
             const el = document.createElement('a');
             el.href = URL.createObjectURL(blob); el.download = name; el.click();
             setTimeout(() => URL.revokeObjectURL(el.href), 1000);
@@ -843,26 +851,28 @@ function AdminDashboard() {
         if (page === 'teachers') {
             const withCount = teachers.map(t => ({ ...t, n: groups.filter(g => g.teacher_id === t.id).length }));
             const busyN = withCount.filter(t => t.n > 0).length;
-            const list = withCount.filter(t => match(t.name, t.username) && (tFilter === 'all' || (tFilter === 'busy' ? t.n > 0 : t.n === 0)));
+            const noEmailN = withCount.filter(t => !t.email).length;
+            const list = withCount.filter(t => match(t.name, t.username, t.email) && (tFilter === 'all' ? true : tFilter === 'no_email' ? !t.email : tFilter === 'busy' ? t.n > 0 : t.n === 0));
             return (<>
                 <PageHead title="O'qituvchilar" sub={`Jami ${teachers.length} ta o'qituvchi · guruh yuklamasi va faoliyat nazorati`}
-                    action={headBtns(() => download('oqituvchilar.csv', [['ID', 'Ism', 'Login', 'Guruhlar', "Qo'shilgan"], ...list.map(t => [code('TCH', t.id), t.name, t.username, t.n, t.created_at || ''])]), !list.length, "O'qituvchi qo'shish", () => { setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); })} />
+                    action={headBtns(() => download('oqituvchilar.csv', [['ID', 'Ism', 'Login', 'Email', 'Guruhlar', "Qo'shilgan"], ...list.map(t => [code('TCH', t.id), t.name, t.username, t.email || '', t.n, t.created_at || ''])]), !list.length, "O'qituvchi qo'shish", () => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'teacher' }); setModal('teacher'); })} />
                 {miniStats([[Users, '', teachers.length, "Jami o'qituvchilar"], [CheckCircle2, 'g', busyN, 'Guruhi bor ustozlar'], [Layers, 'v', groups.length, 'Jami guruhlar']])}
                 <div className="card">
-                    {filterBar([['all', 'Barchasi', teachers.length], ['busy', 'Guruhi bor', busyN], ['free', "Bo'sh", teachers.length - busyN]], tFilter, setTFilter, 'Ism yoki login...')}
+                    {filterBar([['all', 'Barchasi', teachers.length], ['no_email', 'Emailsiz', noEmailN], ['busy', 'Guruhi bor', busyN], ['free', "Bo'sh", teachers.length - busyN]], tFilter, setTFilter, 'Ism, login yoki email...')}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Email</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'teacher', id: u.id, tab: 'info' })}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: {code('TCH', u.id)}</small></div></div></td>
                                 <td className="muted">@{u.username}</td>
+                                <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
                                 <td>{u.n ? <button className="linkish" onClick={e => { e.stopPropagation(); go('groups', u.name); }}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('teachers.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
-                        )) : <tr><td colSpan="5"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="6"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
@@ -883,7 +893,7 @@ function AdminDashboard() {
             const list = rows.filter(c => match(c.name) && passF(c)).sort(sorters[cSort]);
             return (<>
                 <PageHead title="Kurslar" sub={`Jami ${courses.length} ta kurs · oylik narxlar va guruhlar taqsimoti`}
-                    action={headBtns(() => download('kurslar.csv', [['ID', 'Kurs', "Narxi (so'm)", 'Guruhlar', "O'qituvchilar"], ...list.map(c => [code('CRS', c.id), c.name, c.price, c.n, c.tNames.join('; ')])]), !list.length, "Kurs qo'shish", () => setModal('course'))} />
+                    action={headBtns(() => download('kurslar.csv', [['ID', 'Kurs', "Narxi (so'm)", 'Guruhlar', "O'qituvchilar"], ...list.map(c => [code('CRS', c.id), c.name, c.price, c.n, c.tNames.join('; ')])]), !list.length, "Kurs qo'shish", () => { setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); })} />
                 {miniStats([[BookOpen, '', courses.length, 'Jami kurslar'], [CheckCircle2, 'g', withG, 'Guruhi bor kurslar'], [Wallet, 'y', `${money(stats.avgPrice)} so'm`, "O'rtacha oylik narx"]])}
                 <div className="card">
                     <div className="filter-bar">
@@ -920,7 +930,7 @@ function AdminDashboard() {
             const list = groups.filter(g => match(g.name, g.course?.name, g.teacher?.name, g.days) && (gFilter === 'all' || (gFilter === 'today' ? isToday(g) : String(g.days).toLowerCase().includes(gFilter))));
             return (<>
                 <PageHead title="Guruhlar" sub={`Jami ${groups.length} ta guruh · dars jadvali va o'qituvchilar nazorati`}
-                    action={headBtns(() => download('guruhlar.csv', [['ID', 'Guruh', 'Kurs', "O'qituvchi", 'Kunlar', 'Vaqt'], ...list.map(g => [code('GRP', g.id), g.name, g.course?.name, g.teacher?.name, g.days, String(g.start_time).slice(0, 5)])]), !list.length, 'Guruh ochish', () => setModal('group'))} />
+                    action={headBtns(() => download('guruhlar.csv', [['ID', 'Guruh', 'Kurs', "O'qituvchi", 'Kunlar', 'Vaqt'], ...list.map(g => [code('GRP', g.id), g.name, g.course?.name, g.teacher?.name, g.days, String(g.start_time).slice(0, 5)])]), !list.length, 'Guruh ochish', () => { setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); setModal('group'); })} />
                 {miniStats([[Layers, '', groups.length, 'Jami guruhlar'], [CalendarDays, 'g', todayN, 'Bugun darsi bor'], [BookOpen, 'y', new Set(groups.map(g => g.course_id)).size, 'Qamrab olingan kurslar']])}
                 <div className="card">
                     {filterBar([['all', 'Barchasi', groups.length], ['today', 'Bugun', todayN], ['toq', 'Toq', toqN], ['juft', 'Juft', juftN]], gFilter, setGFilter, "Guruh, kurs yoki ustoz...")}
@@ -947,7 +957,7 @@ function AdminDashboard() {
                 <PageHead title="Xodimlar va rollar" sub="Kim nimani ko'rishi va qila olishini shu yerda belgilaysiz"
                     action={<div className="head-actions">
                         <button className="btn ghost" onClick={() => { setEditId(null); setNewRole({ name: '', permissions: [] }); setModal('role'); }}><Plus size={16} /> Rol qo'shish</button>
-                        <button className="btn primary" onClick={() => { setEditId(null); setNewStaff({ name: '', username: '', password: '', role_id: roles[0]?.id || '', permissions: roles[0]?.permissions || [] }); setModal('staff'); }}><Plus size={17} /> Xodim qo'shish</button></div>} />
+                        <button className="btn primary" onClick={() => { setEditId(null); setNewStaff({ name: '', username: '', email: '', password: '', role_id: roles[0]?.id || '', permissions: roles[0]?.permissions || [] }); setModal('staff'); }}><Plus size={17} /> Xodim qo'shish</button></div>} />
                 <div className="card">
                     <div className="card-head"><div><h3>Rollar</h3><small className="mono-sub">Har bir rolga qaysi bo'limlar ochiq ekanini belgilang</small></div></div>
                     <div className="table-wrap"><table>
@@ -972,11 +982,12 @@ function AdminDashboard() {
                 <div className="card" style={{ marginTop: 16 }}>
                     <div className="card-head"><div><h3>Xodimlar</h3><small className="mono-sub">Owner, xodimlar va o'qituvchilar bitta ro'yxatda</small></div></div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Login</th><th>Email</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{(staffList.length || teachers.length) ? [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))].map(u => (
                             <tr key={`${u.kind}-${u.id}`}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b>{u.invite_pending && <small className="indiv">Taklif kutilmoqda</small>}</div></div></td>
                                 <td className="muted">@{u.username}</td>
+                                <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
                                 <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : (() => {
                                     const base = u.role?.permissions ?? (u.kind === 'teacher' ? TEACHER_DEFAULT : []);
                                     const indiv = u.permissions != null && !sameSet(u.permissions, base);
@@ -994,7 +1005,7 @@ function AdminDashboard() {
                                         <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}
                                 </td>
                             </tr>
-                        )) : <tr><td colSpan="4"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="5"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
         }
@@ -1378,9 +1389,9 @@ function AdminDashboard() {
                                 <label>F.I.SH<input value={newUser.name} onChange={e => setNewUser({ ...newUser, name: e.target.value })} required /></label>
                                 <div className="two">
                                     <label>Login<input value={newUser.username} onChange={e => setNewUser({ ...newUser, username: e.target.value })} required /></label>
-                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol (email bo\'lmasa)'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : 'Email kiritsangiz shart emas'} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId && !newUser.email} minLength={3} /></label>
+                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol (ixtiyoriy)'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : "Bo'sh qoldirsangiz taklif yuboriladi"} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId && !(newUser.email || '').trim()} minLength={3} /></label>
                                 </div>
-                                <label>Email{!editId && ' (taklif uchun)'}<input type="email" placeholder="ism@gmail.com" value={newUser.email || ''} onChange={e => setNewUser({ ...newUser, email: e.target.value })} /></label>
+                                <label>Email{!editId && ' (majburiy)'}<input type="email" placeholder="ism@gmail.com" value={newUser.email || ''} onChange={e => setNewUser({ ...newUser, email: e.target.value })} required /></label>
                                 {newUser.role === 'teacher' && isOwner && (
                                     <label>Rol va ruxsatlar
                                         <select value={newUser.role_id || ''} onChange={e => setNewUser({ ...newUser, role_id: e.target.value, permissions: roles.find(r => String(r.id) === e.target.value)?.permissions || TEACHER_DEFAULT })}>
@@ -1416,7 +1427,7 @@ function AdminDashboard() {
                                 <label>F.I.SH<input value={newStaff.name} onChange={e => setNewStaff({ ...newStaff, name: e.target.value })} required /></label>
                                 <div className="two">
                                     <label>Login<input value={newStaff.username} onChange={e => setNewStaff({ ...newStaff, username: e.target.value })} required /></label>
-                                    <label>Email<input type="email" placeholder="xodim@gmail.com" value={newStaff.email || ''} onChange={e => setNewStaff({ ...newStaff, email: e.target.value })} required={!editId} /></label>
+                                    <label>Email<input type="email" placeholder="xodim@gmail.com" value={newStaff.email || ''} onChange={e => setNewStaff({ ...newStaff, email: e.target.value })} required /></label>
                                 </div>
                                 {editId ? <label>Yangi parol (ixtiyoriy)<input type="text" placeholder="Bo'sh qoldirsangiz o'zgarmaydi" value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} /></label>
                                     : <p className="hint">Xodimga email orqali taklif havolasi yuboriladi. Parolni u o'zi o'rnatadi.</p>}
@@ -1448,8 +1459,8 @@ function AdminDashboard() {
                                     <div className="need">
                                         <b>Guruh ochish uchun avval kerak:</b>
                                         <div className="need-row">
-                                            {!courses.length && <button type="button" className="btn ghost" onClick={() => { setReturnTo('group'); setModal('course'); }}><Plus size={15} /> Kurs qo'shish</button>}
-                                            {!teachers.length && <button type="button" className="btn ghost" onClick={() => { setReturnTo('group'); setNewUser({ ...newUser, role: 'teacher' }); setModal('teacher'); }}><Plus size={15} /> O'qituvchi qo'shish</button>}
+                                            {!courses.length && <button type="button" className="btn ghost" onClick={() => { setReturnTo('group'); setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); }}><Plus size={15} /> Kurs qo'shish</button>}
+                                            {!teachers.length && <button type="button" className="btn ghost" onClick={() => { setReturnTo('group'); setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'teacher' }); setModal('teacher'); }}><Plus size={15} /> O'qituvchi qo'shish</button>}
                                         </div>
                                     </div>
                                 )}
@@ -1515,7 +1526,7 @@ function AdminDashboard() {
                 if (!g) return null;
                 const mem = g.students || [];
                 const memIds = new Set(mem.map(x => x.id));
-                const free = students.filter(x => !memIds.has(x.id) && (!gDrawer.q || `${x.name} ${x.username}`.toLowerCase().includes(gDrawer.q.toLowerCase())));
+                const free = students.filter(x => !memIds.has(x.id) && (!gDrawer.q || `${x.name} ${x.username} ${x.email || ''}`.toLowerCase().includes(gDrawer.q.toLowerCase())));
                 const setD = (patch) => setGDrawer({ ...gDrawer, ...patch });
                 const tg = (id) => { const n = new Set(gDrawer.add); n.has(id) ? n.delete(id) : n.add(id); setD({ add: n }); };
                 const allSel = free.length > 0 && free.every(x => gDrawer.add.has(x.id));
@@ -1568,8 +1579,8 @@ function AdminDashboard() {
                 const courseNames = [...new Set(mine.map(g => g.course?.name).filter(Boolean))];
                 const setT = (tab) => setPDrawer({ ...pDrawer, tab });
                 const info = isT
-                    ? [['ID', code('TCH', u.id)], ['Login', `@${u.username}`], ['Guruhlar soni', `${mine.length} ta`], ["O'quvchilar soni", `${stus.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']]
-                    : [['ID', code('STU', u.id)], ['Login', `@${u.username}`], ['Guruhlar soni', `${mine.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']];
+                    ? [['ID', code('TCH', u.id)], ['Login', `@${u.username}`], ['Email', u.email || 'Kiritilmagan'], ['Guruhlar soni', `${mine.length} ta`], ["O'quvchilar soni", `${stus.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']]
+                    : [['ID', code('STU', u.id)], ['Login', `@${u.username}`], ['Email', u.email || 'Kiritilmagan'], ['Guruhlar soni', `${mine.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']];
                 const tabs = isT ? [['info', 'Umumiy'], ['groups', `Guruhlar (${mine.length})`], ['students', `O'quvchilar (${stus.length})`]] : [['info', 'Umumiy'], ['groups', `Guruhlar (${mine.length})`]];
                 return (
                     <div className="drawer-bg" onClick={() => setPDrawer(null)}>
