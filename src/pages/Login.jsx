@@ -1,110 +1,66 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import api from '../api'; // api.js faylingizdan import qilamiz
-import { GraduationCap, User, Lock, ArrowLeft, ShieldCheck, UserCheck, Briefcase, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api, { errorText } from '../api';
+import './form.css';
 
 function Login() {
-    const navigate = useNavigate();
-    
-    // State-lar
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [role, setRole] = useState('staff');
-    const [message, setMessage] = useState('');
-    const [isSuccess, setIsSuccess] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
+    const [form, setForm] = useState({ email: '', password: '', code: '', remember: false });
+    const [step, setStep] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
-    const handleLogin = async (e) => {
-        if (e && e.preventDefault) e.preventDefault();
-        if (isLoading) return;
+    // Uxlab yotgan serverni oldindan uyg'otish
+    useEffect(() => { api.get('ping').catch(() => {}); }, []);
 
-        setIsLoading(true);
-        setMessage('Tekshirilmoqda...');
+    const deviceKey = `device:${form.email.trim().toLowerCase()}`;
 
+    const finish = (data) => {
+        if (data.device_token) localStorage.setItem(deviceKey, data.device_token);
+        localStorage.setItem('token', data.token);
+        window.location.assign('/app');
+    };
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
         try {
-            // DIQQAT: csrf-cookie so'rovini butunlay olib tashladik.
-            // To'g'ridan-to'g'ri backend'ga login ma'lumotlarini yuboramiz:
-            
-            const response = await api.post('login', {
-                username,
-                password,
-                role
-            });
-            
-            setIsSuccess(true);
-            setMessage("Muvaffaqiyatli kirdingiz!");
-            
-            // Token va Rolni saqlash
-            localStorage.setItem('token', response.data.token);
-            localStorage.setItem('role', response.data.role);
-            localStorage.removeItem('me_cache');
-            localStorage.setItem('user', JSON.stringify(response.data.user || {}));
-            
-            setTimeout(() => {
-                if (response.data.role === 'student') window.location.replace('/student/profile');
-                else window.location.replace('/admin/dashboard');
-            }, 1200);
-            
-        } catch (error) {
-            setIsSuccess(false);
-            setMessage(error.response?.data?.message || 'Server bilan aloqa uzildi!');
-            console.error("Login xatosi:", error);
+            const { data } = step
+                ? await api.post('login/verify', { challenge: step.challenge, code: form.code, remember: form.remember })
+                : await api.post('login', { email: form.email, password: form.password, device_token: localStorage.getItem(deviceKey) });
+            if (data.two_factor) setStep(data);
+            else finish(data);
+        } catch (err) {
+            setError(errorText(err));
         } finally {
-            setIsLoading(false);
+            setBusy(false);
         }
     };
 
     return (
-        <div style={{ backgroundColor: '#050B14', color: '#FFFFFF', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-            <style>{`
-                .role-btn { flex: 1; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #A3AED0; transition: all 0.3s; }
-                .role-btn.active { background: #0076B6; color: #fff; border-color: #00B4D8; box-shadow: 0 0 15px rgba(0,118,182,0.4); }
-                .input-field { width: 100%; background: #050B14; border: 1px solid rgba(255,255,255,0.1); color: white; padding: 14px 16px 14px 45px; border-radius: 8px; outline: none; box-sizing: border-box; }
-                .input-field:focus { border-color: #00B4D8; }
-            `}</style>
-
-            <div style={{ background: '#09101E', padding: '40px', borderRadius: '16px', width: '100%', maxWidth: '420px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <div onClick={() => navigate('/')} style={{ cursor: 'pointer', color: '#8B95A5', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px' }}>
-                    <ArrowLeft size={14} /> Asosiyga qaytish
-                </div>
-
-                <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-                    <div style={{ background: 'rgba(0,180,216,0.1)', display: 'inline-block', padding: '10px', borderRadius: '12px', color: '#00B4D8', marginBottom: '15px' }}>
-                        <GraduationCap size={30} />
-                    </div>
-                    <h2 style={{ fontSize: '24px', margin: 0 }}>Tizimga kirish</h2>
-                </div>
-
-                {message && (
-                    <div style={{ padding: '10px', marginBottom: '20px', borderRadius: '8px', fontSize: '13px', textAlign: 'center', background: isSuccess ? 'rgba(40, 167, 69, 0.2)' : 'rgba(220, 53, 69, 0.2)', color: isSuccess ? '#28a745' : '#dc3545' }}>
-                        {message}
-                    </div>
-                )}
-
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-                    {[['staff', 'Xodim'], ['student', "O'quvchi"]].map(([r, label]) => (
-                        <button key={r} type="button" className={`role-btn ${role === r ? 'active' : ''}`} onClick={() => setRole(r)}>
-                            {r === 'student' ? <UserCheck size={16}/> : <ShieldCheck size={16}/>}
-                            {label}
-                        </button>
-                    ))}
-                </div>
-
-                <form onSubmit={handleLogin}>
-                    <div style={{ position: 'relative', marginBottom: '15px' }}>
-                        <User size={18} style={{ position: 'absolute', left: '15px', top: '15px', color: '#4B5563' }} />
-                        <input className="input-field" placeholder="Login" value={username} onChange={(e) => setUsername(e.target.value)} required />
-                    </div>
-                    <div style={{ position: 'relative', marginBottom: '25px' }}>
-                        <Lock size={18} style={{ position: 'absolute', left: '15px', top: '15px', color: '#4B5563' }} />
-                        <input className="input-field" type="password" placeholder="Parol" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                    </div>
-                    <button type="submit" disabled={isLoading} style={{ width: '100%', padding: '14px', background: '#0076B6', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: isLoading ? 'not-allowed' : 'pointer' }}>
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Kirish"}
-                    </button>
-                </form>
-            </div>
-        </div>
+        <form className="box" onSubmit={submit}>
+            <h2>Kirish</h2>
+            {!step ? (
+                <>
+                    <input type="email" placeholder="Email" value={form.email} onChange={set('email')} required />
+                    <input type="password" placeholder="Parol" value={form.password} onChange={set('password')} required />
+                </>
+            ) : (
+                <>
+                    <p>{form.email} manziliga kod yuborildi.</p>
+                    <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 xonali kod" value={form.code} onChange={set('code')} required autoFocus />
+                    {step.can_remember && (
+                        <label><input type="checkbox" checked={form.remember} onChange={set('remember')} /> Bu qurilmani 30 kun eslab qol</label>
+                    )}
+                </>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <button disabled={busy}>{busy ? 'Kuting, server ishga tushmoqda...' : step ? 'Tasdiqlash' : 'Kirish'}</button>
+            {step
+                ? <button type="button" onClick={() => { setStep(null); setError(''); }}>Orqaga</button>
+                : <Link to="/forgot">Parolni unutdingizmi?</Link>}
+        </form>
     );
 }
 

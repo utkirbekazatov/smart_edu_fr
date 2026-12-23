@@ -12,7 +12,7 @@ import { THEMES_CSS } from './themeTokens';
 import { WEEK, DAY_NAME, COLORS, MONTHS, initials, hhmm, toMin, fmtMin, endTime, parseDays, greeting, EXTRA_CSS } from './panelKit';
 import { ALL_THEMES, THEMES, useThemeKit, ThemeBg, ThemeGallery } from './themeKit';
 
-const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
+import { API } from '../api';
 
 const MENU = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

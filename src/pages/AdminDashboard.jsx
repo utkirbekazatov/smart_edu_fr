@@ -11,7 +11,7 @@ import {
     Search, Music, Plus, Pencil, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Upload, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
-const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
+import { API } from '../api';
 
 const MENU = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

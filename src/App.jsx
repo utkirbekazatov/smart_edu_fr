@@ -1,36 +1,27 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login'; // Sizning login faylingiz qanday nomlangan bo'lsa shunday yozing (AuthForm yoki Login)
-import AdminDashboard from './pages/AdminDashboard';
-import StudentProfile from './pages/StudentProfile';
-import InviteAccept from './pages/InviteAccept';
-import LandingPage from './pages/LandingPage'; // Yangi sahifani chaqiramiz
+
+const Login = lazy(() => import('./pages/Login'));
+const Forgot = lazy(() => import('./pages/Forgot'));
+const SetPassword = lazy(() => import('./pages/SetPassword'));
+const Members = lazy(() => import('./pages/Members'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function App() {
   const token = localStorage.getItem('token');
-  const role = localStorage.getItem('role');
 
   return (
     <Router>
-      <Routes>
-        {/* 1. OCHIQ SAYT: Hamma kira oladi */}
-        <Route path="/" element={<LandingPage />} />
-
-        <Route path="/invite/:kind/:token" element={<InviteAccept />} />
-
-        {/* 2. LOGIN SAHIFASI: Tizimga kirish uchun */}
-        <Route path="/login" element={
-          !token ? <Login /> : (
-            role === 'admin' ? <Navigate to="/admin/dashboard" /> :
-            role === 'teacher' ? <Navigate to="/admin/dashboard" /> :
-            <Navigate to="/student/profile" />
-          )
-        } />
-
-        {/* YOPIQ SAHIFALAR: Faqat tokeni borlar kira oladi (Oldingi holatidek qoladi) */}
-        <Route path="/admin/dashboard" element={token && (role === 'admin' || role === 'teacher') ? <AdminDashboard /> : <Navigate to="/login" />} />
-        <Route path="/teacher/dashboard" element={<Navigate to="/admin/dashboard" />} />
-        <Route path="/student/profile" element={token && role === 'student' ? <StudentProfile /> : <Navigate to="/login" />} />
-      </Routes>
+      <Suspense fallback={<p style={{ padding: 24, textAlign: 'center' }}>Yuklanmoqda...</p>}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={token ? <Navigate to="/app" /> : <Login />} />
+          <Route path="/forgot" element={<Forgot />} />
+          <Route path="/set-password/:token" element={<SetPassword />} />
+          <Route path="/app" element={token ? <Members /> : <Navigate to="/login" />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </Suspense>
     </Router>
   );
 }

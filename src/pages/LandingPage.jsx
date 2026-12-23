@@ -7,7 +7,7 @@ import {
     MonitorPlay, CheckCircle2, Target, Rocket, MessageSquareQuote, Cpu, Menu, X
 } from 'lucide-react';
 
-const API = 'https://smart-edu-backend-vdcl.onrender.com/api';
+import { API } from '../api';
 
 /* =====================================================================
    O'ZINGIZNIKIGA MOSLANG: quyidagi ro'yxatlarni tahrirlash kifoya.
