@@ -5,3 +5,6 @@
 .box button:disabled { opacity: .6; cursor: wait; }
 .box table { width: 100%; border-collapse: collapse; text-align: left; }
 .box td { padding: 8px 4px; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row > input, .row > select { flex: 1 1 140px; min-width: 0; }
+.box button[aria-pressed="true"] { font-weight: 700; border-color: #aa3bff; }

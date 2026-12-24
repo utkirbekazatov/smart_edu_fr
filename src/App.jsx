@@ -4,7 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 const Login = lazy(() => import('./pages/Login'));
 const Forgot = lazy(() => import('./pages/Forgot'));
 const SetPassword = lazy(() => import('./pages/SetPassword'));
-const Members = lazy(() => import('./pages/Members'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function App() {
@@ -18,7 +18,7 @@ function App() {
           <Route path="/login" element={token ? <Navigate to="/app" /> : <Login />} />
           <Route path="/forgot" element={<Forgot />} />
           <Route path="/set-password/:token" element={<SetPassword />} />
-          <Route path="/app" element={token ? <Members /> : <Navigate to="/login" />} />
+          <Route path="/app" element={token ? <Dashboard /> : <Navigate to="/login" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </Suspense>
