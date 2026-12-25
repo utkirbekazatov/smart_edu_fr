@@ -19,7 +19,6 @@ const MENU = [
     { id: 'teachers', label: "O'qituvchilar", icon: Users },
     { id: 'courses', label: 'Kurslar', icon: BookOpen },
     { id: 'groups', label: 'Guruhlar', icon: Layers },
-    { id: 'staff', label: 'Xodimlar va rollar', icon: Shield, owner: true },
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 const ALL_PERMS = ['students.view', 'students.edit', 'teachers.view', 'teachers.edit', 'courses.view', 'courses.edit', 'groups.view', 'groups.edit'];
@@ -449,11 +448,8 @@ function AdminDashboard() {
         if (ok) { setModal(null); setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); fetchData(); }
     };
     const resetPassword = async (id, role, name) => {
-        const np = prompt(`"${name}" uchun yangi parol (kamida 3 ta belgi):`);
-        if (np === null) return;
-        if (np.trim().length < 3) return notify("Parol kamida 3 ta belgi bo'lsin", 'err');
-        run(() => axios.post(`${API}/admin/reset-password`, { id, role, new_password: np }, { headers }),
-            'Parol yangilandi', 'Parolni yangilashda xatolik');
+        if (!window.confirm(`"${name}" emailiga parol tiklash havolasi yuborilsinmi?`)) return;
+        run(() => axios.post(`${API}/admin/reset-password`, { id, role }, { headers }), 'Havola yuborildi', 'Havola yuborilmadi');
     };
     // Tahrirlash oynasini ochish
     const loadStaff = useCallback(async () => {
@@ -511,11 +507,11 @@ function AdminDashboard() {
     const deleteStaff = (u) => setConfirmDel({ text: `"${u.name}" xodimini o'chirmoqchimisiz?`, warn: '', onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/staff/${u.id}`, { headers }), "Xodim o'chirildi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
     const deleteUser = (id, role, name) => {
         const n = role === 'teacher' ? groups.filter(g => String(g.teacher_id) === String(id)).length : 0;
-        askDelete(`"${name}" profilini o'chirmoqchimisiz?`, n ? `Diqqat: bu o'qituvchining ${n} ta guruhi ham o'chib ketadi.` : '', `${API}/admin/users/${role}/${id}`, "Profil o'chirildi");
+        askDelete(`"${name}" profilini o'chirmoqchimisiz?`, n ? `Bu o'qituvchining ${n} ta guruhi o'qituvchisiz qoladi.` : '', `${API}/admin/users/${role}/${id}`, "Profil o'chirildi");
     };
     const deleteCourse = (c) => {
         const n = groups.filter(g => String(g.course_id) === String(c.id)).length;
-        askDelete(`"${c.name}" kursini o'chirmoqchimisiz?`, n ? `Diqqat: bu kursning ${n} ta guruhi ham o'chib ketadi.` : '', `${API}/admin/courses/${c.id}`, "Kurs o'chirildi");
+        askDelete(`"${c.name}" kursini o'chirmoqchimisiz?`, n ? `Bu kursda ${n} ta guruh bor. Avval ularni o'chiring.` : '', `${API}/admin/courses/${c.id}`, "Kurs o'chirildi");
     };
     const deleteGroup = (g) => askDelete(`"${g.name}" guruhini o'chirmoqchimisiz?`, '', `${API}/admin/groups/${g.id}`, "Guruh o'chirildi");
     const changePassword = async (e) => {
@@ -1093,7 +1089,7 @@ function AdminDashboard() {
                         <label>Eski parol<div className="pw-field"><input type={pwType} value={pw.old_password} onChange={e => setPw({ ...pw, old_password: e.target.value })} placeholder="Joriy parolni kiriting" required />
                             <button type="button" onClick={() => setShowPw(v => !v)} title="Ko'rsatish">{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
                         <div className="two">
-                            <label>Yangi parol<input type={pwType} minLength={3} value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} placeholder="Kamida 3 ta belgi" required /></label>
+                            <label>Yangi parol<input type={pwType} minLength={8} value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} placeholder="Kamida 8 ta belgi" required /></label>
                             <label>Parolni tasdiqlash<input type={pwType} value={pwConfirm} onChange={e => setPwConfirm(e.target.value)} placeholder="Yangi parolni takrorlang" required /></label>
                         </div>
                         <div className="strength"><span>PAROL KUCHI</span><b>{scoreTxt}</b></div>
@@ -1303,6 +1299,7 @@ function AdminDashboard() {
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
                         <button onClick={() => { setAcctOpen(false); setCoOpen(true); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
                         <button onClick={() => go('profile')}><Lock size={15} /> Parolni o'zgartirish</button>
+                        <button onClick={() => window.location.assign('/app')}><Layers size={15} /> Filial, xona va jadval</button>
                         <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
                         <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
                         <button onClick={() => { setAcctOpen(false); setModal('help'); }}><Keyboard size={15} /> Tezkor tugmalar</button>
@@ -1388,8 +1385,6 @@ function AdminDashboard() {
                             <form className="form" onSubmit={createUser}>
                                 <label>F.I.SH<input value={newUser.name} onChange={e => setNewUser({ ...newUser, name: e.target.value })} required /></label>
                                 <div className="two">
-                                    <label>Login<input value={newUser.username} onChange={e => setNewUser({ ...newUser, username: e.target.value })} required /></label>
-                                    <label>{editId ? 'Yangi parol (ixtiyoriy)' : 'Parol (ixtiyoriy)'}<input type="password" placeholder={editId ? "Bo'sh qoldirsangiz o'zgarmaydi" : "Bo'sh qoldirsangiz taklif yuboriladi"} value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} required={!editId && !(newUser.email || '').trim()} minLength={3} /></label>
                                 </div>
                                 <label>Email{!editId && ' (majburiy)'}<input type="email" placeholder="ism@gmail.com" value={newUser.email || ''} onChange={e => setNewUser({ ...newUser, email: e.target.value })} required /></label>
                                 {newUser.role === 'teacher' && isOwner && (
