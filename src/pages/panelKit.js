@@ -21,10 +21,10 @@ export function parseDays(text = '') {
     if (/toq/.test(t)) [1, 3, 5].forEach(x => set.add(x));
     if (/juft/.test(t)) [2, 4, 6].forEach(x => set.add(x));
     if (/har\s*kun|kunda/.test(t)) [1, 2, 3, 4, 5, 6].forEach(x => set.add(x));
-    const names = { du: 1, dush: 1, se: 2, sesh: 2, ch: 3, chor: 3, pa: 4, pay: 4, ju: 5, jum: 5, sh: 6, shan: 6 };
+    const names = { du: 1, dush: 1, se: 2, sesh: 2, ch: 3, chor: 3, pa: 4, pay: 4, ju: 5, jum: 5, sh: 6, shan: 6, ya: 0, yak: 0 };
     t.split(/[^a-z']+/).forEach(w => {
         if (!w) return;
-        if (names[w]) { set.add(names[w]); return; }
+        if (w in names) { set.add(names[w]); return; }
         const k = Object.keys(names).find(x => x.length >= 3 && w.startsWith(x));
         if (k) set.add(names[k]);
     });

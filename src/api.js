@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const API = import.meta.env.VITE_API_URL || "https://smart-edu-backend-vdcl.onrender.com/api";
+export const API = import.meta.env.VITE_API_URL || "https://smartedu-v2.onrender.com/api";
 
 const api = axios.create({ baseURL: `${API}/`, timeout: 90000, headers: { Accept: "application/json" } });
 

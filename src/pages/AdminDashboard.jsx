@@ -63,11 +63,11 @@ function parseDays(str = '') {
     if (s.includes('har')) return [0, 1, 2, 3, 4, 5, 6];
     if (s.includes('toq')) return DAY_SETS.toq;
     if (s.includes('juft')) return DAY_SETS.juft;
-    const names = { du: 1, dush: 1, se: 2, sesh: 2, ch: 3, chor: 3, pa: 4, pay: 4, ju: 5, jum: 5, sh: 6, shan: 6 };
+    const names = { du: 1, dush: 1, se: 2, sesh: 2, ch: 3, chor: 3, pa: 4, pay: 4, ju: 5, jum: 5, sh: 6, shan: 6, ya: 0, yak: 0 };
     const set = new Set();
     s.split(/[^a-z']+/).forEach(w => {
         if (!w) return;
-        if (names[w]) { set.add(names[w]); return; }
+        if (w in names) { set.add(names[w]); return; }
         const k = Object.keys(names).find(x => x.length >= 3 && w.startsWith(x));
         if (k) set.add(names[k]);
     });
@@ -419,7 +419,13 @@ function AdminDashboard() {
     const showInvite = (inv, name) => { if (inv) setInviteInfo({ ...inv, name }); };
     const run = async (fn, okText, errText) => {
         setBusy(true);
-        try { lastRes.current = await fn(); notify(okText); return true; }
+        try {
+            lastRes.current = await fn();
+            // Saqlandi, lekin taklif xati ketmagan bo'lsa ogohlantiramiz
+            if (lastRes.current?.data?.mail_sent === false) notify('Saqlandi, lekin email yuborilmadi. "Qayta yuborish"ni bosing.', 'err');
+            else notify(okText);
+            return true;
+        }
         catch (e) { notify(e.response?.data?.message || errText, 'err'); return false; }
         finally { setBusy(false); }
     };
