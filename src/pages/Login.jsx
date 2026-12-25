@@ -20,13 +20,13 @@ function Login() {
     const deviceKey = `device:${email.trim().toLowerCase()}`;
 
     const finish = (data) => {
-        const manager = data.memberships.some((m) => m.role === 'owner' || m.role === 'admin');
+        const role = data.kind === 'student' ? 'student' : 'admin';
         if (data.device_token) localStorage.setItem(deviceKey, data.device_token);
         localStorage.setItem('token', data.token);
-        localStorage.setItem('role', manager ? 'admin' : 'member');
+        localStorage.setItem('role', role);
         localStorage.setItem('user', JSON.stringify(data.user));
         localStorage.removeItem('me_cache');
-        window.location.replace(manager ? '/admin/dashboard' : '/app');
+        window.location.replace(role === 'student' ? '/student/profile' : '/admin/dashboard');
     };
 
     const handleLogin = async (e) => {

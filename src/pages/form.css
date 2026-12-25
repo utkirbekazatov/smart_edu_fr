@@ -8,3 +8,8 @@
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > input, .row > select { flex: 1 1 140px; min-width: 0; }
 .box button[aria-pressed="true"] { font-weight: 700; border-color: #aa3bff; }
+.embed { display: flex; flex-direction: column; gap: 12px; }
+.embed input, .embed select, .embed button:not(.btn) { font: inherit; padding: 8px 12px; border: 1px solid rgba(128,128,128,.35); border-radius: 10px; background: transparent; color: inherit; }
+.embed option { color: #111; }
+.embed table { width: 100%; border-collapse: collapse; }
+.embed td { padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,.25); }

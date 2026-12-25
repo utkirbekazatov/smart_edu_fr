@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { API } from '../api';
+import Structure from './Structure';
 
 const MENU = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -19,6 +20,8 @@ const MENU = [
     { id: 'teachers', label: "O'qituvchilar", icon: Users },
     { id: 'courses', label: 'Kurslar', icon: BookOpen },
     { id: 'groups', label: 'Guruhlar', icon: Layers },
+    { id: 'staff', label: 'Xodimlar va rollar', icon: Shield, owner: true },
+    { id: 'structure', label: 'Filial va jadval', icon: Layers, full: true },
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
 const ALL_PERMS = ['students.view', 'students.edit', 'teachers.view', 'teachers.edit', 'courses.view', 'courses.edit', 'groups.view', 'groups.edit'];
@@ -608,8 +611,9 @@ function AdminDashboard() {
         window.addEventListener('beforeunload', h);
         return () => window.removeEventListener('beforeunload', h);
     });
-    const menu = MENU.filter(m => m.owner ? isOwner : (m.id === 'dashboard' || m.id === 'settings' || can(`${m.id}.view`)));
-    const pageOk = page === 'dashboard' || page === 'settings' || page === 'profile' || (page === 'staff' ? isOwner : can(`${page}.view`));
+    const fullAccess = !!me?.center_id && perms.length === ALL_PERMS.length && me.kind !== 'teacher';
+    const menu = MENU.filter(m => m.full ? fullAccess : m.owner ? isOwner : (m.id === 'dashboard' || m.id === 'settings' || can(`${m.id}.view`)));
+    const pageOk = page === 'dashboard' || page === 'settings' || page === 'profile' || (page === 'structure' ? fullAccess : page === 'staff' ? isOwner : can(`${page}.view`));
     useEffect(() => { if (me && !pageOk) setPage('dashboard'); }, [me, pageOk]);
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
@@ -946,6 +950,12 @@ function AdminDashboard() {
                         )) : <tr><td colSpan="6"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                 </div></>);
+        }
+        if (page === 'structure' && fullAccess) {
+            return (<>
+                <PageHead title="Filial va jadval" sub="Filiallar, xonalar, dars jadvali va o'quvchi kontaktlari" />
+                <div className="card"><Structure base={`centers/${me.center_id}`} role={isOwner ? 'owner' : 'admin'} /></div>
+            </>);
         }
         if (page === 'staff') {
             const summ = (r) => PERM_SECTIONS.map(([k, l]) => { const p = r.permissions || []; return p.includes(`${k}.edit`) ? `${l}: to'liq` : p.includes(`${k}.view`) ? `${l}: ko'rish` : null; }).filter(Boolean);
@@ -1299,7 +1309,6 @@ function AdminDashboard() {
                         <button onClick={() => go('profile')}><User size={15} /> Profil sozlamalari</button>
                         <button onClick={() => { setAcctOpen(false); setCoOpen(true); }}><Building2 size={15} /> Kompaniya ma'lumotlari</button>
                         <button onClick={() => go('profile')}><Lock size={15} /> Parolni o'zgartirish</button>
-                        <button onClick={() => window.location.assign('/app')}><Layers size={15} /> Filial, xona va jadval</button>
                         <button onClick={() => { setAcctOpen(false); setLoading(true); fetchData(); }}><RefreshCw size={15} /> Ma'lumotlarni yangilash</button>
                         <button onClick={() => { setAcctOpen(false); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* ignore */ } }}><Maximize size={15} /> To'liq ekran</button>
                         <button onClick={() => { setAcctOpen(false); setModal('help'); }}><Keyboard size={15} /> Tezkor tugmalar</button>
@@ -1421,11 +1430,9 @@ function AdminDashboard() {
                             <form className="form" onSubmit={saveStaff}>
                                 <label>F.I.SH<input value={newStaff.name} onChange={e => setNewStaff({ ...newStaff, name: e.target.value })} required /></label>
                                 <div className="two">
-                                    <label>Login<input value={newStaff.username} onChange={e => setNewStaff({ ...newStaff, username: e.target.value })} required /></label>
                                     <label>Email<input type="email" placeholder="xodim@gmail.com" value={newStaff.email || ''} onChange={e => setNewStaff({ ...newStaff, email: e.target.value })} required /></label>
                                 </div>
-                                {editId ? <label>Yangi parol (ixtiyoriy)<input type="text" placeholder="Bo'sh qoldirsangiz o'zgarmaydi" value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} /></label>
-                                    : <p className="hint">Xodimga email orqali taklif havolasi yuboriladi. Parolni u o'zi o'rnatadi.</p>}
+                                {!editId && <p className="hint">Xodimga email orqali taklif havolasi yuboriladi. Parolni u o'zi o'rnatadi.</p>}
                                 {!newStaff.owner && <label>Rol
                                     <select value={newStaff.role_id} onChange={e => setNewStaff({ ...newStaff, role_id: e.target.value, permissions: roles.find(r => String(r.id) === e.target.value)?.permissions || [] })} required>
                                         <option value="">Rolni tanlang</option>

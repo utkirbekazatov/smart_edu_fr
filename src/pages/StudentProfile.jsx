@@ -235,7 +235,7 @@ function StudentProfile() {
                     <h3>{name}</h3>
                     <p>O'quvchi</p>
                     <div className="meta">
-                        <span><User size={15} /> Login: <b>{me.username || '-'}</b></span>
+                        <span><User size={15} /> Email: <b>{me.email || '-'}</b></span>
                         <span><CalendarDays size={15} /> Qo'shilgan: <b>{fmtDate(me.created_at)}</b></span>
                     </div>
                 </div>
@@ -435,7 +435,7 @@ function StudentProfile() {
                         <label>Eski parol<div className="pw-field"><input type={pwType} value={pw.old_password} onChange={e => setPw({ ...pw, old_password: e.target.value })} required />
                             <button type="button" onClick={() => setShowPw(v => !v)} title="Ko'rsatish">{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
                         <div className="two">
-                            <label>Yangi parol<input type={pwType} minLength={3} value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} required /></label>
+                            <label>Yangi parol<input type={pwType} minLength={8} value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} required /></label>
                             <label>Parolni tasdiqlash<input type={pwType} value={pwConfirm} onChange={e => setPwConfirm(e.target.value)} required /></label>
                         </div>
                         <div className="strength"><span>PAROL KUCHI</span><b>{scoreTxt}</b></div>
@@ -450,7 +450,7 @@ function StudentProfile() {
                         <div className="card-head"><div><h3><User size={17} /> O'quvchi profili</h3><small className="mono-sub">Hisob ma'lumotlari</small></div></div>
                         <dl className="kv">
                             <div><dt>Ism</dt><dd>{name}</dd></div>
-                            <div><dt>Login</dt><dd>{me.username || '—'}</dd></div>
+                            <div><dt>Email</dt><dd>{me.email || '—'}</dd></div>
                             <div><dt>Rol</dt><dd>O'quvchi</dd></div>
                             <div><dt>Qo'shilgan</dt><dd>{fmtDate(me.created_at)}</dd></div>
                             <div><dt>Markaz</dt><dd>{company.name}{company.tagline ? ` · ${company.tagline}` : ''}</dd></div>
