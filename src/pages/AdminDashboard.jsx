@@ -13,6 +13,7 @@ import {
 
 import { API, endSession } from '../api';
 import ImportModal from './ImportModal';
+import { BulkBar, selection } from './bulk';
 import './mobile.css';
 import Structure from './Structure';
 
@@ -526,6 +527,56 @@ function AdminDashboard() {
         askDelete(`"${c.name}" kursini o'chirmoqchimisiz?`, n ? `Bu kursda ${n} ta guruh bor. Avval ularni o'chiring.` : '', `${API}/admin/courses/${c.id}`, "Kurs o'chirildi");
     };
     const deleteGroup = (g) => askDelete(`"${g.name}" guruhini o'chirmoqchimisiz?`, '', `${API}/admin/groups/${g.id}`, "Guruh o'chirildi");
+    // Ommaviy amallar. Belgilash faqat o'sha sahifada amal qiladi
+    const [picked, setPicked] = useState({ page: '', ids: [] });
+    const pickedIds = picked.page === page ? picked.ids : [];
+    const setPickedIds = (ids) => setPicked({ page, ids });
+    const pick = (list, keyOf = (x) => x.id) => selection(list, keyOf, pickedIds, setPickedIds);
+
+    const bulkDelete = (items, urlOf, warn = '') => setConfirmDel({
+        text: `${items.length} ta yozuvni o'chirmoqchimisiz?`, warn,
+        onYes: async () => {
+            setBusy(true);
+            let ok = 0, reason = '';
+            for (const x of items) {
+                try { await axios.delete(urlOf(x), { headers }); ok++; }
+                catch (e) { reason = e.response?.data?.message || "O'chirishda xatolik"; }
+            }
+            setBusy(false); setConfirmDel(null); setPickedIds([]);
+            fetchData(); if (page === 'staff') loadStaff();
+            notify(ok === items.length ? `${ok} ta o'chirildi` : `${ok} ta o'chirildi, ${items.length - ok} ta o'chmadi: ${reason}`, ok === items.length ? undefined : 'err');
+        },
+    });
+
+    // groups: { student: [...], teacher: [...], staff: [...] }
+    const bulkInvite = async (groups) => {
+        const jobs = Object.entries(groups).map(([role, items]) => [role, items.filter(x => x.invite_pending).map(x => x.id)]).filter(([, ids]) => ids.length);
+        const total = jobs.reduce((n, [, ids]) => n + ids.length, 0);
+        if (!total) return notify("Belgilanganlarning hammasi parol o'rnatgan", 'err');
+        if (!window.confirm(`${total} kishiga taklif xati yuborilsinmi?`)) return;
+        setBusy(true);
+        let sent = 0;
+        try {
+            for (const [role, ids] of jobs) {
+                for (let i = 0; i < ids.length; i += 20) {
+                    const { data } = await axios.post(`${API}/admin/invite-bulk`, { role, ids: ids.slice(i, i + 20) }, { headers });
+                    sent += data.sent;
+                }
+            }
+            notify(sent === total ? `${sent} ta taklif yuborildi` : `${sent} ta yuborildi, ${total - sent} ta ketmadi`, sent === total ? undefined : 'err');
+            setPickedIds([]);
+        } catch (e) { notify(`${sent} ta yuborildi. ${e.response?.data?.message || 'Qolgani ketmadi'}`, 'err'); }
+        finally { setBusy(false); }
+    };
+
+    const addToGroup = async (groupId, students) => {
+        const g = groups.find(x => String(x.id) === groupId);
+        if (!g) return;
+        const ids = [...new Set([...(g.students || []).map(x => x.id), ...students.map(x => x.id)])];
+        const ok = await run(() => axios.put(`${API}/admin/groups/${g.id}/students`, { student_ids: ids }, { headers }), `${students.length} ta o'quvchi "${g.name}" guruhiga qo'shildi`, "Guruhga qo'shib bo'lmadi");
+        if (ok) { setPickedIds([]); fetchData(); }
+    };
+
     const changePassword = async (e) => {
         e.preventDefault();
         if (pw.new_password !== pwConfirm) return notify('Yangi parollar bir xil emas', 'err');
@@ -799,6 +850,7 @@ function AdminDashboard() {
                 a.href = URL.createObjectURL(blob); a.download = 'oquvchilar.csv'; a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             };
+            const sel = pick(list);
             return (<>
                 <PageHead title="O'quvchilar" sub={`Jami ${students.length} ta o'quvchi · ro'yxat va profillar nazorati`} action={<div className="head-actions">
                     <button className="btn ghost icon-only" title="CSV yuklab olish" aria-label="CSV yuklab olish" onClick={exportCsv} disabled={!list.length}><Download size={17} /></button>
@@ -815,9 +867,10 @@ function AdminDashboard() {
                         <div className="search mini"><Search size={15} /><input placeholder="Ism yoki email..." value={query} onChange={e => setQuery(e.target.value)} /></div>
                     </div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Email</th><th>Holat</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr>{sel.head}<th>Ism</th><th>Email</th><th>Holat</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'student', id: u.id, tab: 'info' })}>
+                                {sel.cell(u)}
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: STU-{String(u.id).padStart(4, '0')}</small></div></div></td>
                                 <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
                                 <td>{u.invite_pending ? <span style={{ color: '#f59e0b', fontSize: 12, fontWeight: 600 }}>Taklif kutilmoqda</span> : <span style={{ color: '#22c55e', fontSize: 12, fontWeight: 600 }}>Faol</span>}</td>
@@ -827,8 +880,16 @@ function AdminDashboard() {
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
-                        )) : <tr><td colSpan="6"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="7"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
+                    <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
+                        {can('students.edit') && <button className="btn primary sm" disabled={busy} onClick={() => bulkInvite({ student: sel.chosen })}><Send size={14} /> Taklif yuborish</button>}
+                        {can('groups.edit') && groups.length > 0 && <select value="" disabled={busy} onChange={e => addToGroup(e.target.value, sel.chosen)} aria-label="Guruhga qo'shish">
+                            <option value="">Guruhga qo'shish...</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                        </select>}
+                        <button className="btn ghost sm" onClick={() => download('oquvchilar.csv', [['ID', 'Ism', 'Email'], ...sel.chosen.map(u => [code('STU', u.id), u.name, u.email])])}><Download size={14} /> CSV</button>
+                        {can('students.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => `${API}/admin/users/student/${u.id}`, '')}><Trash2 size={14} /> O'chirish</button>}
+                    </BulkBar>
                 </div></>);
         }
         const download = (name, rows) => {
@@ -862,6 +923,7 @@ function AdminDashboard() {
             const busyN = withCount.filter(t => t.n > 0).length;
             const noEmailN = withCount.filter(t => !t.email).length;
             const list = withCount.filter(t => match(t.name, t.username, t.email) && (tFilter === 'all' ? true : tFilter === 'no_email' ? !t.email : tFilter === 'busy' ? t.n > 0 : t.n === 0));
+            const sel = pick(list);
             return (<>
                 <PageHead title="O'qituvchilar" sub={`Jami ${teachers.length} ta o'qituvchi · guruh yuklamasi va faoliyat nazorati`}
                     action={headBtns(() => download('oqituvchilar.csv', [['ID', 'Ism', 'Email', 'Guruhlar', "Qo'shilgan"], ...list.map(t => [code('TCH', t.id), t.name, t.email || '', t.n, t.created_at || ''])]), !list.length, "O'qituvchi qo'shish", () => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'teacher' }); setModal('teacher'); })} />
@@ -869,9 +931,10 @@ function AdminDashboard() {
                 <div className="card">
                     {filterBar([['all', 'Barchasi', teachers.length], ['no_email', 'Emailsiz', noEmailN], ['busy', 'Guruhi bor', busyN], ['free', "Bo'sh", teachers.length - busyN]], tFilter, setTFilter, 'Ism yoki email...')}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Email</th><th>Holat</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr>{sel.head}<th>Ism</th><th>Email</th><th>Holat</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'teacher', id: u.id, tab: 'info' })}>
+                                {sel.cell(u)}
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: {code('TCH', u.id)}</small></div></div></td>
                                 <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
                                 <td>{u.invite_pending ? <span style={{ color: '#f59e0b', fontSize: 12, fontWeight: 600 }}>Taklif kutilmoqda</span> : <span style={{ color: '#22c55e', fontSize: 12, fontWeight: 600 }}>Faol</span>}</td>
@@ -881,8 +944,13 @@ function AdminDashboard() {
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
-                        )) : <tr><td colSpan="6"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="7"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
+                    <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
+                        {can('teachers.edit') && <button className="btn primary sm" disabled={busy} onClick={() => bulkInvite({ teacher: sel.chosen })}><Send size={14} /> Taklif yuborish</button>}
+                        <button className="btn ghost sm" onClick={() => download('oqituvchilar.csv', [['ID', 'Ism', 'Email'], ...sel.chosen.map(u => [code('TCH', u.id), u.name, u.email])])}><Download size={14} /> CSV</button>
+                        {can('teachers.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => `${API}/admin/users/teacher/${u.id}`, 'Ularning guruhlari o\'qituvchisiz qoladi.')}><Trash2 size={14} /> O'chirish</button>}
+                    </BulkBar>
                 </div></>);
         }
 
@@ -900,6 +968,7 @@ function AdminDashboard() {
             const passF = (c) => cFilter === 'all' || (cFilter === 'pop' ? c.n >= 3 : cFilter === 'none' ? c.n === 0 : isNew(c));
             const sorters = { name: (a, b) => a.name.localeCompare(b.name), priceUp: (a, b) => a.price - b.price, priceDown: (a, b) => b.price - a.price, groups: (a, b) => b.n - a.n, newest: (a, b) => b.id - a.id };
             const list = rows.filter(c => match(c.name) && passF(c)).sort(sorters[cSort]);
+            const sel = pick(list);
             return (<>
                 <PageHead title="Kurslar" sub={`Jami ${courses.length} ta kurs · oylik narxlar va guruhlar taqsimoti`}
                     action={headBtns(() => download('kurslar.csv', [['ID', 'Kurs', "Narxi (so'm)", 'Guruhlar', "O'qituvchilar"], ...list.map(c => [code('CRS', c.id), c.name, c.price, c.n, c.tNames.join('; ')])]), !list.length, "Kurs qo'shish", () => { setEditId(null); setNewCourse({ name: '', price: '', description: '' }); setModal('course'); })} />
@@ -913,9 +982,10 @@ function AdminDashboard() {
                         <div className="search mini"><Search size={15} /><input placeholder="Kurs nomi..." value={query} onChange={e => setQuery(e.target.value)} /></div>
                     </div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th><th>O'qituvchilar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr>{sel.head}<th>Kurs</th><th>Narxi (oyiga)</th><th>Guruhlar</th><th>O'qituvchilar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(c => (
                             <tr key={c.id} className="clickrow" onClick={() => { setDrawer(c.id); setDrawerTab('info'); }}>
+                                {sel.cell(c)}
                                 <td><div className="person"><span className="avatar sq"><BookOpen size={16} /></span><div className="pn"><b>{c.name}</b><small>ID: {code('CRS', c.id)}</small></div></div></td>
                                 <td><b>{money(c.price)} so'm</b></td>
                                 <td>{c.n ? <span>{c.n} ta guruh</span> : <span className="muted">0 ta</span>}</td>
@@ -925,8 +995,12 @@ function AdminDashboard() {
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditCourse(c)}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button></>}</td>
                             </tr>
-                        )) : <tr><td colSpan="6"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="7"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
                     </table></div>
+                    <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
+                        <button className="btn ghost sm" onClick={() => download('kurslar.csv', [['ID', 'Kurs', 'Narxi'], ...sel.chosen.map(c => [code('CRS', c.id), c.name, c.price])])}><Download size={14} /> CSV</button>
+                        {can('courses.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, c => `${API}/admin/courses/${c.id}`, 'Guruhi bor kurslar o\'chmaydi.')}><Trash2 size={14} /> O'chirish</button>}
+                    </BulkBar>
                 </div></>);
         }
 
@@ -937,6 +1011,7 @@ function AdminDashboard() {
             const toqN = groups.filter(g => String(g.days).toLowerCase().includes('toq')).length;
             const juftN = groups.filter(g => String(g.days).toLowerCase().includes('juft')).length;
             const list = groups.filter(g => match(g.name, g.course?.name, g.teacher?.name, g.days) && (gFilter === 'all' || (gFilter === 'today' ? isToday(g) : String(g.days).toLowerCase().includes(gFilter))));
+            const sel = pick(list);
             return (<>
                 <PageHead title="Guruhlar" sub={`Jami ${groups.length} ta guruh · dars jadvali va o'qituvchilar nazorati`}
                     action={headBtns(() => download('guruhlar.csv', [['ID', 'Guruh', 'Kurs', "O'qituvchi", 'Kunlar', 'Vaqt'], ...list.map(g => [code('GRP', g.id), g.name, g.course?.name, g.teacher?.name, g.days, String(g.start_time).slice(0, 5)])]), !list.length, 'Guruh ochish', () => { setEditId(null); setNewGroup({ name: '', course_id: '', teacher_id: '', days: '', start_time: '' }); setModal('group'); })} />
@@ -944,9 +1019,10 @@ function AdminDashboard() {
                 <div className="card">
                     {filterBar([['all', 'Barchasi', groups.length], ['today', 'Bugun', todayN], ['toq', 'Toq', toqN], ['juft', 'Juft', juftN]], gFilter, setGFilter, "Guruh, kurs yoki ustoz...")}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>O'quvchilar</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr>{sel.head}<th>Guruh</th><th>Kurs</th><th>O'qituvchi</th><th>Vaqt</th><th>O'quvchilar</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(g => (
                             <tr key={g.id} className="clickrow" onClick={() => openGroupDrawer(g)}>
+                                {sel.cell(g)}
                                 <td><div className="person"><span className="avatar sq">{String(g.name).slice(0, 2).toUpperCase()}</span><div className="pn"><b>{g.name}</b><small>ID: {code('GRP', g.id)}</small></div></div></td>
                                 <td>{g.course?.name ? <button className="linkish" onClick={e => { e.stopPropagation(); go('courses', g.course.name); }}>{g.course.name}</button> : '-'}</td>
                                 <td>{g.teacher?.name ? <button className="linkish" onClick={e => { e.stopPropagation(); go('teachers', g.teacher.name); }}>{g.teacher.name}</button> : '-'}</td>
@@ -956,8 +1032,12 @@ function AdminDashboard() {
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditGroup(g)}><Pencil size={15} /></button>
                                     <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button></>}</td>
                             </tr>
-                        )) : <tr><td colSpan="6"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="7"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
                     </table></div>
+                    <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
+                        <button className="btn ghost sm" onClick={() => download('guruhlar.csv', [['ID', 'Guruh', 'Kurs', "O'qituvchi"], ...sel.chosen.map(g => [code('GRP', g.id), g.name, g.course?.name, g.teacher?.name])])}><Download size={14} /> CSV</button>
+                        {can('groups.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, g => `${API}/admin/groups/${g.id}`, '')}><Trash2 size={14} /> O'chirish</button>}
+                    </BulkBar>
                 </div></>);
         }
         if (page === 'structure' && fullAccess) {
@@ -967,6 +1047,8 @@ function AdminDashboard() {
             </>);
         }
         if (page === 'staff') {
+            const people = [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))];
+            const sel = pick(people.filter(u => u.kind !== 'owner'), u => `${u.kind}-${u.id}`);
             const summ = (r) => PERM_SECTIONS.map(([k, l]) => { const p = r.permissions || []; return p.includes(`${k}.edit`) ? `${l}: to'liq` : p.includes(`${k}.view`) ? `${l}: ko'rish` : null; }).filter(Boolean);
             return (<>
                 <PageHead title="Xodimlar va rollar" sub="Kim nimani ko'rishi va qila olishini shu yerda belgilaysiz"
@@ -997,10 +1079,11 @@ function AdminDashboard() {
                 <div className="card" style={{ marginTop: 16 }}>
                     <div className="card-head"><div><h3>Xodimlar</h3><small className="mono-sub">Owner, xodimlar va o'qituvchilar bitta ro'yxatda</small></div></div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Email</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
-                        <tbody>{(staffList.length || teachers.length) ? [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))].map(u => (
+                        <thead><tr>{sel.head}<th>Ism</th><th>Email</th><th>Holat</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
+                        <tbody>{(staffList.length || teachers.length) ? people.map(u => (
                             <tr key={`${u.kind}-${u.id}`}>
-                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b>{u.invite_pending && <small className="indiv">Taklif kutilmoqda</small>}</div></div></td>
+                                {u.kind === 'owner' ? <td className="pick" /> : sel.cell(u)}
+                                <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b></div></div></td>
                                 <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
                                 <td>{u.invite_pending ? <span style={{ color: '#f59e0b', fontSize: 12, fontWeight: 600 }}>Taklif kutilmoqda</span> : <span style={{ color: '#22c55e', fontSize: 12, fontWeight: 600 }}>Faol</span>}</td>
                                 <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : (() => {
@@ -1020,8 +1103,12 @@ function AdminDashboard() {
                                         <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}
                                 </td>
                             </tr>
-                        )) : <tr><td colSpan="5"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
+                        )) : <tr><td colSpan="7"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
                     </table></div>
+                    <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
+                        <button className="btn primary sm" disabled={busy} onClick={() => bulkInvite({ staff: sel.chosen.filter(u => u.kind === 'staff'), teacher: sel.chosen.filter(u => u.kind === 'teacher') })}><Send size={14} /> Taklif yuborish</button>
+                        <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => (u.kind === 'staff' ? `${API}/admin/staff/${u.id}` : `${API}/admin/users/teacher/${u.id}`))}><Trash2 size={14} /> O'chirish</button>
+                    </BulkBar>
                 </div></>);
         }
         if (page === 'settings') {
