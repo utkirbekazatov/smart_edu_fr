@@ -4,5 +4,5 @@
 .shell .bulk-bar .btn.ghost, .shell .bulk-bar .icon-btn { color: #e2e8f0; border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.06); }
 .shell .bulk-bar select { padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: #0b1426; color: #e2e8f0; font: inherit; }
 /* Mavzular rangidan qat'i nazar, qora panelda yozuv o'qilsin */
-.shell.shell.shell .bulk-bar > b { color: #e2e8f0; }
-.shell.shell.shell .bulk-bar .btn.ghost, .shell.shell.shell .bulk-bar .icon-btn { color: #e2e8f0; border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.08); }
+.shell.shell.shell .bulk-bar > b { color: #e2e8f0 !important; }
+.shell.shell.shell .bulk-bar .btn.ghost, .shell.shell.shell .bulk-bar .icon-btn { color: #e2e8f0 !important; border-color: rgba(255,255,255,.25) !important; background: rgba(255,255,255,.08) !important; }
