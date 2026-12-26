@@ -20,3 +20,6 @@
   .shell.shell .company-chip { padding: 4px; gap: 0; }
   .shell.shell .company-chip > svg { display: none; }
 }
+
+/* Yorug' mavzuda oyna sarlavhasi oq bo'lib qolmasin */
+.shell.shell .modal-head h3 { color: var(--ink); }

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { API, endSession } from '../api';
+import ImportModal from './ImportModal';
 import './mobile.css';
 import Structure from './Structure';
 
@@ -170,6 +171,7 @@ function AdminDashboard() {
     const [page, setPage] = useState('dashboard');
     const [query, setQuery] = useState('');
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [importRole, setImportRole] = useState(null);
     const [modal, setModal] = useState(null);
     const [returnTo, setReturnTo] = useState(null);
     const [searchOpen, setSearchOpen] = useState(false);
@@ -800,7 +802,7 @@ function AdminDashboard() {
             return (<>
                 <PageHead title="O'quvchilar" sub={`Jami ${students.length} ta o'quvchi · ro'yxat va profillar nazorati`} action={<div className="head-actions">
                     <button className="btn ghost icon-only" title="CSV yuklab olish" aria-label="CSV yuklab olish" onClick={exportCsv} disabled={!list.length}><Download size={17} /></button>
-                    {can('students.edit') && <button className="btn ghost" title="CSV fayldan import" onClick={() => notify("Import tez orada qo'shiladi")}><Upload size={16} /> Import</button>}
+                    {can('students.edit') && <button className="btn ghost" title="Excel yoki CSV fayldan import" onClick={() => setImportRole('student')}><Upload size={16} /> Import</button>}
                     {can('students.edit') && <button className="btn primary" onClick={() => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'student' }); setModal('student'); }}><Plus size={17} /> O'quvchi qo'shish</button>}</div>} />
                 <div className="mini-stats">
                     <div className="card"><span className="ms-ico"><GraduationCap size={20} /></span><div><b>{students.length}</b><span>Jami o'quvchilar</span></div></div>
@@ -850,7 +852,7 @@ function AdminDashboard() {
         const headBtns = (onExport, disabled, addLabel, onAdd) => (
             <div className="head-actions">
                 <button className="btn ghost icon-only" title="CSV yuklab olish" aria-label="CSV yuklab olish" onClick={onExport} disabled={disabled}><Download size={17} /></button>
-                {can(`${page}.edit`) && <button className="btn ghost" title="CSV fayldan import" onClick={() => notify("Import tez orada qo'shiladi")}><Upload size={16} /> Import</button>}
+                {page === 'teachers' && can('teachers.edit') && <button className="btn ghost" title="Excel yoki CSV fayldan import" onClick={() => setImportRole('teacher')}><Upload size={16} /> Import</button>}
                 {can(`${page}.edit`) && <button className="btn primary" onClick={onAdd}><Plus size={17} /> {addLabel}</button>}
             </div>
         );
@@ -1619,6 +1621,7 @@ function AdminDashboard() {
                     </div>
                 );
             })()}
+            {importRole && <ImportModal role={importRole} onClose={() => setImportRole(null)} onDone={fetchData} />}
             {inviteInfo && (
                 <div className="modal-bg" style={{ zIndex: 120 }} onClick={() => setInviteInfo(null)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>
