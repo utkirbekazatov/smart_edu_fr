@@ -10,13 +10,17 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-api.interceptors.response.use(undefined, (error) => {
+// Token yaroqsiz bo'lsa (masalan eski saytdan qolgan) qayta kirishga yuboramiz.
+// Dashboard sahifalari oddiy axios ishlatadi, shuning uchun ikkalasiga ham qo'yiladi.
+const onUnauthorized = (error) => {
     if (error.response?.status === 401 && localStorage.getItem("token")) {
         localStorage.removeItem("token");
         window.location.assign("/login");
     }
     return Promise.reject(error);
-});
+};
+api.interceptors.response.use(undefined, onUnauthorized);
+axios.interceptors.response.use(undefined, onUnauthorized);
 
 export const errorText = (e) => e.response?.data?.message || "Serverga ulanib bo'lmadi";
 
