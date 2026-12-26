@@ -12,7 +12,7 @@ import { THEMES_CSS } from './themeTokens';
 import { WEEK, DAY_NAME, COLORS, MONTHS, initials, hhmm, toMin, fmtMin, endTime, parseDays, greeting, EXTRA_CSS } from './panelKit';
 import { ALL_THEMES, THEMES, useThemeKit, ThemeBg, ThemeGallery } from './themeKit';
 
-import { API } from '../api';
+import { API, endSession } from '../api';
 import './mobile.css';
 
 const MENU = [
@@ -117,7 +117,7 @@ function StudentProfile() {
 
     const go = (id, text = '') => { setAcctOpen(false); setCoOpen(false); setPage(id); setQuery(text); setSidebarOpen(false); setSearchOpen(false); };
     const closeModal = () => { setModal(null); setPreview(null); };
-    const logout = () => { ['token', 'role', 'user'].forEach(k => localStorage.removeItem(k)); window.location.replace('/'); };
+    const logout = async () => { await endSession(); ['token', 'role', 'user'].forEach(k => localStorage.removeItem(k)); window.location.replace('/'); };
     const resetPrefs = () => Object.entries(STUDENT_DEFAULTS).forEach(([k, v]) => setPref(k, v));
 
     const changePassword = async (e) => {

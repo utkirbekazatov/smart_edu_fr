@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorText } from '../api';
-import { GraduationCap, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { GraduationCap, KeyRound, Lock, Mail, MonitorSmartphone, ShieldCheck } from 'lucide-react';
 import { AuthLayout, Field, Notice, Submit } from './AuthLayout';
 
 function Login() {
@@ -10,12 +10,13 @@ function Login() {
     const [code, setCode] = useState('');
     const [remember, setRemember] = useState(false);
     const [step, setStep] = useState(null);
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState(() => (sessionStorage.getItem('session_ended') ? "Sessiya yopildi. Hisobingizga boshqa qurilmadan kirilgan bo'lishi mumkin." : ''));
+    const [confirm, setConfirm] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     // Uxlab yotgan serverni oldindan uyg'otish
-    useEffect(() => { api.get('ping').catch(() => {}); }, []);
+    useEffect(() => { sessionStorage.removeItem('session_ended'); api.get('ping').catch(() => {}); }, []);
 
     const deviceKey = `device:${email.trim().toLowerCase()}`;
 
@@ -29,8 +30,8 @@ function Login() {
         window.location.replace(role === 'student' ? '/student/profile' : '/admin/dashboard');
     };
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
+    const handleLogin = async (e, force = false) => {
+        e?.preventDefault();
         if (isLoading) return;
         setIsLoading(true);
         setIsSuccess(false);
@@ -38,7 +39,9 @@ function Login() {
         try {
             const { data } = step
                 ? await api.post('login/verify', { challenge: step.challenge, code, remember })
-                : await api.post('login', { email, password, device_token: localStorage.getItem(deviceKey) });
+                : await api.post('login', { email, password, force, device_token: localStorage.getItem(deviceKey) });
+            setConfirm(Boolean(data.confirm_other_device));
+            if (data.confirm_other_device) return;
             if (data.two_factor) {
                 setStep(data);
                 setIsSuccess(true);
@@ -56,7 +59,7 @@ function Login() {
         setIsLoading(true);
         setMessage('');
         try {
-            const { data } = await api.post('login', { email, password });
+            const { data } = await api.post('login', { email, password, force: true });
             setStep(data);
             setCode('');
             setIsSuccess(true);
@@ -68,6 +71,19 @@ function Login() {
             setIsLoading(false);
         }
     };
+
+    if (confirm) {
+        return (
+            <AuthLayout icon={MonitorSmartphone} title="Boshqa qurilmada ochiq"
+                subtitle="Hisobingizga boshqa qurilmadan kirilgan. Davom etsangiz, u qurilmadan chiqib ketiladi.">
+                <Notice>{message}</Notice>
+                <form onSubmit={(e) => handleLogin(e, true)}>
+                    <Submit busy={isLoading}>Davom etish</Submit>
+                    <button type="button" className="auth-link" onClick={() => { setConfirm(false); setPassword(''); setMessage(''); }}>Bekor qilish</button>
+                </form>
+            </AuthLayout>
+        );
+    }
 
     return (
         <AuthLayout icon={step ? ShieldCheck : GraduationCap} title={step ? 'Kodni kiriting' : 'Tizimga kirish'}

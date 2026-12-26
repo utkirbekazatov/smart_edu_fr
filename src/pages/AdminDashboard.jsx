@@ -11,7 +11,7 @@ import {
     Search, Music, Plus, Pencil, X, Key, Trash2, Clock, Menu, Wallet, CheckCircle2, AlertCircle, Lock, Shield, CalendarDays, Sun, Moon, ChevronDown, Activity, Server, RefreshCw, Database, Download, Upload, Eye, EyeOff, User, Monitor, Zap, Sparkles, Contrast, Palette, Check, Maximize, Keyboard, Copy, SlidersHorizontal, Building2, Phone, Mail, MapPin, Globe, Clock3, Send
 } from 'lucide-react';
 
-import { API } from '../api';
+import { API, endSession } from '../api';
 import './mobile.css';
 import Structure from './Structure';
 
@@ -532,7 +532,7 @@ function AdminDashboard() {
             "Parol o'zgardi, qaytadan kiring", "Parolni o'zgartirib bo'lmadi");
         if (ok) { localStorage.clear(); setTimeout(() => window.location.replace('/login'), 1200); }
     };
-    const logout = () => { ['token', 'role', 'user', 'me_cache'].forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } }); window.location.replace('/'); };
+    const logout = async () => { await endSession(); ['token', 'role', 'user', 'me_cache'].forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } }); window.location.replace('/'); };
 
     const stats = useMemo(() => {
         const now = new Date();
