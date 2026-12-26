@@ -554,8 +554,8 @@ function AdminDashboard() {
             .sort((a, b) => b.count - a.count).slice(0, 5);
         const avgPrice = courses.length ? Math.round(courses.reduce((s, c) => s + Number(c.price || 0), 0) / courses.length) : 0;
         const activity = [
-            ...students.map(s => ({ t: s.created_at, color: PALETTE[2], to: 'students', title: "Yangi o'quvchi qo'shildi", sub: s.username || s.name })),
-            ...teachers.map(s => ({ t: s.created_at, color: PALETTE[1], to: 'teachers', title: "Yangi o'qituvchi qo'shildi", sub: s.username || s.name })),
+            ...students.map(s => ({ t: s.created_at, color: PALETTE[2], to: 'students', title: "Yangi o'quvchi qo'shildi", sub: s.name })),
+            ...teachers.map(s => ({ t: s.created_at, color: PALETTE[1], to: 'teachers', title: "Yangi o'qituvchi qo'shildi", sub: s.name })),
             ...courses.map(s => ({ t: s.created_at, color: PALETTE[3], to: 'courses', title: "Yangi kurs qo'shildi", sub: s.name })),
             ...groups.map(s => ({ t: s.created_at, color: PALETTE[0], to: 'groups', title: 'Yangi guruh ochildi', sub: s.name })),
         ].filter(a => a.t).sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 6);
@@ -627,8 +627,8 @@ function AdminDashboard() {
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
     const hitGroups = !q ? [] : [
-        { id: 'students', label: "O'quvchilar", icon: GraduationCap, color: PALETTE[0], items: fStudents.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
-        { id: 'teachers', label: "O'qituvchilar", icon: Users, color: PALETTE[1], items: fTeachers.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.username })) },
+        { id: 'students', label: "O'quvchilar", icon: GraduationCap, color: PALETTE[0], items: fStudents.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.email })) },
+        { id: 'teachers', label: "O'qituvchilar", icon: Users, color: PALETTE[1], items: fTeachers.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.email })) },
         { id: 'courses', label: 'Kurslar', icon: BookOpen, color: PALETTE[3], items: fCourses.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: `${money(x.price)} so'm` })) },
         { id: 'groups', label: 'Guruhlar', icon: Layers, color: PALETTE[2], items: fGroups.slice(0, 3).map(x => ({ key: x.id, title: x.name, sub: x.course?.name || '' })) },
     ].filter(g => g.items.length && can(`${g.id}.view`));
@@ -769,7 +769,7 @@ function AdminDashboard() {
                         <ul className="rank">
                             {stats.teacherLoad.map((t, i) => (
                                 <li key={t.id} className="clickable" onClick={() => go('teachers', t.name)}><span className="rank-no">{i + 1}</span><span className="avatar">{initials(t.name)}</span>
-                                    <div><b>{t.name}</b><span>{t.username}</span></div>
+                                    <div><b>{t.name}</b><span>{t.email}</span></div>
                                     <em>{t.count} guruh</em>
                                 </li>
                             ))}
@@ -793,7 +793,7 @@ function AdminDashboard() {
             const list = fStudents.filter(u => stuFilter === 'all' ? true : stuFilter === 'no_email' ? !u.email : stuFilter === 'week' ? age(u) <= 7 * DAY : thisMonth(u));
             const exportCsv = () => {
                 const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-                const rows = [['ID', 'Ism', 'Login', 'Email', "Qo'shilgan"], ...list.map(u => [`STU-${String(u.id).padStart(4, '0')}`, u.name, u.username, u.email || '', u.created_at || ''])];
+                const rows = [['ID', 'Ism', 'Email', "Qo'shilgan"], ...list.map(u => [`STU-${String(u.id).padStart(4, '0')}`, u.name, u.email || '', u.created_at || ''])];
                 const blob = new Blob(['\ufeff' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob); a.download = 'oquvchilar.csv'; a.click();
@@ -812,15 +812,15 @@ function AdminDashboard() {
                 <div className="card">
                     <div className="filter-bar">
                         <div className="seg">{FILTERS.map(([id, l, n]) => <button key={id} className={stuFilter === id ? 'on' : ''} onClick={() => setStuFilter(id)}>{l} <em>{n}</em></button>)}</div>
-                        <div className="search mini"><Search size={15} /><input placeholder="Ism, login yoki email..." value={query} onChange={e => setQuery(e.target.value)} /></div>
+                        <div className="search mini"><Search size={15} /><input placeholder="Ism yoki email..." value={query} onChange={e => setQuery(e.target.value)} /></div>
                     </div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Email</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Email</th><th>Holat</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'student', id: u.id, tab: 'info' })}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: STU-{String(u.id).padStart(4, '0')}</small></div></div></td>
-                                <td className="muted">@{u.username}</td>
                                 <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
+                                <td>{u.invite_pending ? <span style={{ color: '#f59e0b', fontSize: 12, fontWeight: 600 }}>Taklif kutilmoqda</span> : <span style={{ color: '#22c55e', fontSize: 12, fontWeight: 600 }}>Faol</span>}</td>
                                 <td>{(() => { const mine = groups.filter(g => (g.students || []).some(x => x.id === u.id)); return mine.length ? <span className="tchips">{mine.slice(0, 2).map(g => <i key={g.id}>{g.name}</i>)}{mine.length > 2 && <i className="more">+{mine.length - 2}</i>}</span> : <span className="muted">Guruhsiz</span>; })()}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('students.edit') && <>
@@ -864,17 +864,17 @@ function AdminDashboard() {
             const list = withCount.filter(t => match(t.name, t.username, t.email) && (tFilter === 'all' ? true : tFilter === 'no_email' ? !t.email : tFilter === 'busy' ? t.n > 0 : t.n === 0));
             return (<>
                 <PageHead title="O'qituvchilar" sub={`Jami ${teachers.length} ta o'qituvchi · guruh yuklamasi va faoliyat nazorati`}
-                    action={headBtns(() => download('oqituvchilar.csv', [['ID', 'Ism', 'Login', 'Email', 'Guruhlar', "Qo'shilgan"], ...list.map(t => [code('TCH', t.id), t.name, t.username, t.email || '', t.n, t.created_at || ''])]), !list.length, "O'qituvchi qo'shish", () => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'teacher' }); setModal('teacher'); })} />
+                    action={headBtns(() => download('oqituvchilar.csv', [['ID', 'Ism', 'Email', 'Guruhlar', "Qo'shilgan"], ...list.map(t => [code('TCH', t.id), t.name, t.email || '', t.n, t.created_at || ''])]), !list.length, "O'qituvchi qo'shish", () => { setEditId(null); setNewUser({ name: '', username: '', password: '', email: '', role: 'teacher' }); setModal('teacher'); })} />
                 {miniStats([[Users, '', teachers.length, "Jami o'qituvchilar"], [CheckCircle2, 'g', busyN, 'Guruhi bor ustozlar'], [Layers, 'v', groups.length, 'Jami guruhlar']])}
                 <div className="card">
-                    {filterBar([['all', 'Barchasi', teachers.length], ['no_email', 'Emailsiz', noEmailN], ['busy', 'Guruhi bor', busyN], ['free', "Bo'sh", teachers.length - busyN]], tFilter, setTFilter, 'Ism, login yoki email...')}
+                    {filterBar([['all', 'Barchasi', teachers.length], ['no_email', 'Emailsiz', noEmailN], ['busy', 'Guruhi bor', busyN], ['free', "Bo'sh", teachers.length - busyN]], tFilter, setTFilter, 'Ism yoki email...')}
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Email</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Email</th><th>Holat</th><th>Guruhlar</th><th>Qo'shilgan</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{list.length ? list.map(u => (
                             <tr key={u.id} className="clickrow" onClick={() => setPDrawer({ role: 'teacher', id: u.id, tab: 'info' })}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b><small>ID: {code('TCH', u.id)}</small></div></div></td>
-                                <td className="muted">@{u.username}</td>
                                 <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
+                                <td>{u.invite_pending ? <span style={{ color: '#f59e0b', fontSize: 12, fontWeight: 600 }}>Taklif kutilmoqda</span> : <span style={{ color: '#22c55e', fontSize: 12, fontWeight: 600 }}>Faol</span>}</td>
                                 <td>{u.n ? <button className="linkish" onClick={e => { e.stopPropagation(); go('groups', u.name); }}>{u.n} ta guruh →</button> : <span className="muted">0 ta</span>}</td>
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('teachers.edit') && <>
@@ -997,12 +997,12 @@ function AdminDashboard() {
                 <div className="card" style={{ marginTop: 16 }}>
                     <div className="card-head"><div><h3>Xodimlar</h3><small className="mono-sub">Owner, xodimlar va o'qituvchilar bitta ro'yxatda</small></div></div>
                     <div className="table-wrap"><table>
-                        <thead><tr><th>Ism</th><th>Login</th><th>Email</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
+                        <thead><tr><th>Ism</th><th>Email</th><th>Rol</th><th className="right">Amallar</th></tr></thead>
                         <tbody>{(staffList.length || teachers.length) ? [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))].map(u => (
                             <tr key={`${u.kind}-${u.id}`}>
                                 <td><div className="person"><span className="avatar">{initials(u.name)}</span><div className="pn"><b>{u.name}</b>{u.invite_pending && <small className="indiv">Taklif kutilmoqda</small>}</div></div></td>
-                                <td className="muted">@{u.username}</td>
                                 <td className="muted">{u.email ? u.email : <span style={{ color: '#ef4444', fontSize: 12, fontWeight: 500 }}>Email yo'q</span>}</td>
+                                <td>{u.invite_pending ? <span style={{ color: '#f59e0b', fontSize: 12, fontWeight: 600 }}>Taklif kutilmoqda</span> : <span style={{ color: '#22c55e', fontSize: 12, fontWeight: 600 }}>Faol</span>}</td>
                                 <td>{u.kind === 'owner' ? <span className="dbadge">Owner</span> : (() => {
                                     const base = u.role?.permissions ?? (u.kind === 'teacher' ? TEACHER_DEFAULT : []);
                                     const indiv = u.permissions != null && !sameSet(u.permissions, base);
@@ -1524,7 +1524,7 @@ function AdminDashboard() {
                                 {drawerTab === 'teachers' && (ts.length ? ts.map(({ t, gs: tg }) => (
                                     <div className="dcard dlink" key={t.id} onClick={() => { setDrawer(null); go('teachers', t.name); }}>
                                         <div className="drow"><b>{t.name}</b><span>{tg.length} ta guruh</span></div>
-                                        <div className="drow"><span>@{t.username}</span><span>{tg.map(g => g.name).join(', ')}</span></div>
+                                        <div className="drow"><span>{t.email}</span><span>{tg.map(g => g.name).join(', ')}</span></div>
                                     </div>
                                 )) : <Empty text="O'qituvchi tayinlanmagan" />)}
                             </div>
@@ -1537,7 +1537,7 @@ function AdminDashboard() {
                 if (!g) return null;
                 const mem = g.students || [];
                 const memIds = new Set(mem.map(x => x.id));
-                const free = students.filter(x => !memIds.has(x.id) && (!gDrawer.q || `${x.name} ${x.username} ${x.email || ''}`.toLowerCase().includes(gDrawer.q.toLowerCase())));
+                const free = students.filter(x => !memIds.has(x.id) && (!gDrawer.q || `${x.name} ${x.email || ''}`.toLowerCase().includes(gDrawer.q.toLowerCase())));
                 const setD = (patch) => setGDrawer({ ...gDrawer, ...patch });
                 const tg = (id) => { const n = new Set(gDrawer.add); n.has(id) ? n.delete(id) : n.add(id); setD({ add: n }); };
                 const allSel = free.length > 0 && free.every(x => gDrawer.add.has(x.id));
@@ -1558,7 +1558,7 @@ function AdminDashboard() {
                                 {gDrawer.tab === 'info' && <div className="dcard"><h4>Guruh ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
                                 {gDrawer.tab === 'students' && (mem.length ? mem.map(x => (
                                     <div className="dcard" key={x.id}>
-                                        <div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>@{x.username}</small></span></span>
+                                        <div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>{x.email}</small></span></span>
                                             {can('groups.edit') && <button className="icon-btn danger" title="Guruhdan chiqarish" disabled={busy} onClick={() => putGroupStudents(g, mem.filter(m => m.id !== x.id).map(m => m.id), "O'quvchi guruhdan chiqarildi")}><X size={15} /></button>}</div>
                                     </div>
                                 )) : <Empty text="Bu guruhda hali o'quvchi yo'q" />)}
@@ -1569,7 +1569,7 @@ function AdminDashboard() {
                                         <label key={x.id} className={`stu-row${gDrawer.add.has(x.id) ? ' on' : ''}`}>
                                             <input type="checkbox" checked={gDrawer.add.has(x.id)} onChange={() => tg(x.id)} />
                                             <span className="avatar">{initials(x.name)}</span>
-                                            <span className="pn"><b>{x.name}</b><small>@{x.username}</small></span>
+                                            <span className="pn"><b>{x.name}</b><small>{x.email}</small></span>
                                         </label>
                                     )) : <Empty text={students.length ? "Qo'shiladigan o'quvchi qolmadi" : "Avval o'quvchi qo'shing"} />}</div>
                                     <button className="btn primary" disabled={busy || !gDrawer.add.size} onClick={() => putGroupStudents(g, [...memIds, ...gDrawer.add], `${gDrawer.add.size} ta o'quvchi qo'shildi`)}><Plus size={15} /> Qo'shish ({gDrawer.add.size})</button>
@@ -1590,8 +1590,8 @@ function AdminDashboard() {
                 const courseNames = [...new Set(mine.map(g => g.course?.name).filter(Boolean))];
                 const setT = (tab) => setPDrawer({ ...pDrawer, tab });
                 const info = isT
-                    ? [['ID', code('TCH', u.id)], ['Login', `@${u.username}`], ['Email', u.email || 'Kiritilmagan'], ['Guruhlar soni', `${mine.length} ta`], ["O'quvchilar soni", `${stus.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']]
-                    : [['ID', code('STU', u.id)], ['Login', `@${u.username}`], ['Email', u.email || 'Kiritilmagan'], ['Guruhlar soni', `${mine.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']];
+                    ? [['ID', code('TCH', u.id)], ['Holat', u.invite_pending ? 'Taklif kutilmoqda' : 'Faol'], ['Email', u.email || 'Kiritilmagan'], ['Guruhlar soni', `${mine.length} ta`], ["O'quvchilar soni", `${stus.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']]
+                    : [['ID', code('STU', u.id)], ['Holat', u.invite_pending ? 'Taklif kutilmoqda' : 'Faol'], ['Email', u.email || 'Kiritilmagan'], ['Guruhlar soni', `${mine.length} ta`], ['Kurslar', courseNames.join(', ') || '-'], ["Qo'shilgan", u.created_at ? timeAgo(u.created_at) : '-']];
                 const tabs = isT ? [['info', 'Umumiy'], ['groups', `Guruhlar (${mine.length})`], ['students', `O'quvchilar (${stus.length})`]] : [['info', 'Umumiy'], ['groups', `Guruhlar (${mine.length})`]];
                 return (
                     <div className="drawer-bg" onClick={() => setPDrawer(null)}>
@@ -1606,7 +1606,10 @@ function AdminDashboard() {
                             </div>
                             <div className="dtabs">{tabs.map(([id, l]) => <button key={id} className={pDrawer.tab === id ? 'on' : ''} onClick={() => setT(id)}>{l}</button>)}</div>
                             <div className="dbody">
-                                {pDrawer.tab === 'info' && <div className="dcard"><h4>{isT ? "O'qituvchi" : "O'quvchi"} ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
+                                {pDrawer.tab === 'info' && <div className="dcard"><h4>{isT ? "O'qituvchi" : "O'quvchi"} ma'lumotlari</h4>{info.map(([k, v]) => <div className="drow" key={k}><span>{k}</span><b>{v}</b></div>)}
+                                    {can(`${pDrawer.role}s.edit`) && <button className="btn primary" style={{ marginTop: 14, width: '100%', justifyContent: 'center' }} disabled={busy} onClick={() => run(() => axios.post(`${API}/admin/reset-password`, { id: u.id, role: pDrawer.role }, { headers }), u.invite_pending ? 'Taklif yuborildi' : 'Parol tiklash havolasi yuborildi', 'Xat yuborilmadi')}>
+                                        <Key size={15} /> {u.invite_pending ? 'Taklif yuborish' : 'Parol tiklash havolasini yuborish'}</button>}
+                                </div>}
                                 {pDrawer.tab === 'groups' && (mine.length ? mine.map(g => (
                                     <div className="dcard dlink" key={g.id} onClick={() => { if (!can('groups.view')) return; setPDrawer(null); openGroupDrawer(g); setPage('groups'); }}>
                                         <div className="drow"><b>{g.name}</b><span>{g.course?.name || '-'}</span></div>
@@ -1614,7 +1617,7 @@ function AdminDashboard() {
                                     </div>
                                 )) : <Empty text={isT ? "Guruh biriktirilmagan" : "Hali guruhga qo'shilmagan"} />)}
                                 {pDrawer.tab === 'students' && (stus.length ? stus.map(x => (
-                                    <div className="dcard" key={x.id}><div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>@{x.username}</small></span></span><span>{x.gs.join(', ')}</span></div></div>
+                                    <div className="dcard" key={x.id}><div className="drow"><span className="person"><span className="avatar">{initials(x.name)}</span><span className="pn"><b>{x.name}</b><small>{x.email}</small></span></span><span>{x.gs.join(', ')}</span></div></div>
                                 )) : <Empty text="Guruhlarda o'quvchi yo'q" />)}
                             </div>
                         </aside>
