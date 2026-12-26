@@ -1624,7 +1624,7 @@ function AdminDashboard() {
                     </div>
                 );
             })()}
-            {importRole && <ImportModal role={importRole} onClose={() => setImportRole(null)} onDone={fetchData} />}
+            {importRole && <ImportModal role={importRole} existingEmails={[...students, ...teachers].map(u => u.email)} groupNames={[...new Set(groups.map(g => g.name))]} onClose={() => setImportRole(null)} onDone={fetchData} />}
             {inviteInfo && (
                 <div className="modal-bg" style={{ zIndex: 120 }} onClick={() => setInviteInfo(null)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>

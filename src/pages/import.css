@@ -1,0 +1,53 @@
+.shell.shell .modal.imp { width: min(760px, 100%); max-width: 760px; display: flex; flex-direction: column; gap: 12px; color: var(--ink); }
+.shell .imp .modal-head { margin-bottom: 0; }
+.shell .imp > * { flex-shrink: 0; }
+.shell .imp p { margin: 0; }
+.imp-muted { color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.imp-note { padding: 10px 12px; border-radius: 10px; font-size: 13px; background: rgba(245,158,11,.14); color: #d97706; }
+.imp-note.bad { background: rgba(239,68,68,.14); color: #ef4444; }
+.imp-guide { border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+.imp-guide > button { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 11px 14px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.imp-guide > div { padding: 0 14px 14px; color: var(--muted); }
+.imp-guide ol { margin: 0 0 10px; padding-left: 18px; line-height: 1.7; }
+.imp-guide dl { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 6px 14px; margin: 0 0 12px; }
+.imp-guide dt { color: var(--ink); font-weight: 700; }
+.imp-guide dd { margin: 0; }
+.shell .imp .imp-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 14px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; color: var(--ink); position: relative; }
+.shell .imp .imp-drop:hover, .shell .imp .imp-drop.on, .shell .imp .imp-drop:focus-within { border-color: #00b4d8; background: rgba(0,180,216,.08); }
+.shell .imp .imp-drop.small { flex-direction: row; justify-content: center; padding: 10px 14px; text-align: left; }
+.imp-drop b, .imp-drop small { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.imp-drop small { font-size: 12px; color: var(--muted); }
+.shell .imp .imp-drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.imp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.imp-chips button { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.imp-chips button.on { border-color: #00b4d8; color: var(--ink); background: rgba(0,180,216,.12); }
+.imp-chips .error b { color: #ef4444; } .imp-chips .warn b { color: #f59e0b; } .imp-chips .ready b { color: #22c55e; }
+.imp-list { display: flex; flex-direction: column; gap: 8px; max-height: 42vh; overflow-y: auto; padding-right: 2px; }
+.imp-list > * { flex-shrink: 0; }
+.imp-row { border: 1px solid var(--line); border-left: 4px solid #22c55e; border-radius: 10px; padding: 10px; }
+.imp-row.error { border-left-color: #ef4444; } .imp-row.warn { border-left-color: #f59e0b; } .imp-row.exists { border-left-color: #94a3b8; }
+.imp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.shell .imp .imp-fields label { display: block; margin: 0; min-width: 0; }
+.imp-fields label > span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.shell .imp .imp-fields input, .shell .imp .imp-fields select { box-sizing: border-box; width: 100%; margin: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; }
+.shell .imp .imp-fields select option { background: #fff; color: #111; }
+.shell .imp .imp-fields input:focus, .shell .imp .imp-fields select:focus { outline: 2px solid #00b4d8; outline-offset: -1px; }
+.imp-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.imp-status em { font-style: normal; font-weight: 700; color: #22c55e; }
+.error .imp-status em { color: #ef4444; } .warn .imp-status em { color: #f59e0b; } .exists .imp-status em { color: #94a3b8; }
+.imp-status button { border: 1px solid #00b4d8; border-radius: 6px; background: none; color: #00b4d8; font: inherit; padding: 3px 8px; cursor: pointer; }
+.imp-status button.del { display: flex; margin-left: auto; border-color: transparent; color: var(--muted); }
+.imp-status button.del:hover { color: #ef4444; }
+.imp-foot { display: flex; flex-direction: column; gap: 10px; }
+.shell .imp .imp-foot label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; margin: 0; }
+.shell .imp .imp-foot input { width: auto; margin: 0; }
+.imp-foot small { color: var(--muted); }
+.shell .imp .imp-foot .btn, .shell .imp-done .btn { justify-content: center; }
+.imp-done { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 12px 0; }
+.imp-done > svg { color: #22c55e; }
+.imp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+@media (max-width: 560px) {
+  .shell.shell .modal.imp { padding: 16px; max-height: 94dvh; }
+  .imp-fields { grid-template-columns: 1fr; }
+  .imp-list { max-height: none; overflow: visible; }
+}
