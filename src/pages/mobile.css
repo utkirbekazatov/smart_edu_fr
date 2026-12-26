@@ -1,0 +1,22 @@
+/* Uzun ism: bitta qatorda, sig'masa "..." */
+.shell.shell .acct > div { flex: 1; min-width: 0; }
+.shell.shell .acct > div b, .shell.shell .acct > div span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell.shell .acct > .avatar, .shell.shell .acct > svg { flex-shrink: 0; }
+
+/* Telefon. Selektor ataylab kuchli: mavzular .sidebar z-index'ini pastga tushirib yuboradi */
+@media (max-width: 820px) {
+  .shell.shell.shell.shell .sidebar { position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh; z-index: 60; overflow-y: auto; }
+  .shell.shell .sidebar nav { flex: 1 0 auto; }
+  .shell.shell .acct-menu { max-height: 60dvh; overflow-y: auto; }
+  .shell.shell .topbar { gap: 8px; padding: 10px 12px; }
+  .shell.shell .topbar > * { flex-shrink: 0; }
+  .shell.shell .topbar .search { flex: 1 1 0; min-width: 0; }
+  .shell.shell .topbar .search input { width: 100%; min-width: 0; }
+  .shell.shell .page-head h1, .shell.shell h1 { line-height: 1.25; }
+}
+@media (max-width: 560px) {
+  .shell.shell .topbar .theme-btn { font-size: 0; gap: 0; padding: 0; width: 38px; height: 38px; justify-content: center; }
+  .shell.shell .topbar .sys-pill { display: none; }
+  .shell.shell .company-chip { padding: 4px; gap: 0; }
+  .shell.shell .company-chip > svg { display: none; }
+}

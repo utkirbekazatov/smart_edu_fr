@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { API } from '../api';
+import './mobile.css';
 import Structure from './Structure';
 
 const MENU = [
@@ -1300,7 +1301,7 @@ function AdminDashboard() {
                     ))}
                 </nav>
                 <div className="acct-wrap" ref={acctRef}>
-                    <button className="acct" onClick={() => setAcctOpen(o => !o)} aria-expanded={acctOpen}>
+                    <button className="acct" title={adminName} onClick={() => setAcctOpen(o => !o)} aria-expanded={acctOpen}>
                         <span className="avatar lg">{initials(adminName)}</span>
                         <div><b>{adminName}</b><span>{roleLabel}</span></div>
                         <ChevronDown size={16} className={acctOpen ? 'flip' : ''} />

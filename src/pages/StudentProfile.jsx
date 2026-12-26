@@ -13,6 +13,7 @@ import { WEEK, DAY_NAME, COLORS, MONTHS, initials, hhmm, toMin, fmtMin, endTime,
 import { ALL_THEMES, THEMES, useThemeKit, ThemeBg, ThemeGallery } from './themeKit';
 
 import { API } from '../api';
+import './mobile.css';
 
 const MENU = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
