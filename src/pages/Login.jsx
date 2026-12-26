@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api, { errorText } from '../api';
-import { GraduationCap, ArrowLeft, Loader2 } from 'lucide-react';
+import { GraduationCap, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { AuthLayout, Field, Notice, Submit } from './AuthLayout';
 
 function Login() {
-    const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
@@ -42,7 +42,8 @@ function Login() {
             if (data.two_factor) {
                 setStep(data);
                 setIsSuccess(true);
-                setMessage(`${email} manziliga kod yuborildi`);
+                setCode('');
+                setMessage('');
             } else finish(data);
         } catch (error) {
             setMessage(errorText(error));
@@ -51,54 +52,48 @@ function Login() {
         }
     };
 
+    const resend = async () => {
+        setIsLoading(true);
+        setMessage('');
+        try {
+            const { data } = await api.post('login', { email, password });
+            setStep(data);
+            setCode('');
+            setIsSuccess(true);
+            setMessage('Yangi kod yuborildi');
+        } catch (error) {
+            setIsSuccess(false);
+            setMessage(errorText(error));
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
-        <div style={{ backgroundColor: '#050B14', color: '#FFFFFF', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-            <style>{`
-                .role-btn { flex: 1; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #A3AED0; transition: all 0.3s; }
-                .role-btn.active { background: #0076B6; color: #fff; border-color: #00B4D8; box-shadow: 0 0 15px rgba(0,118,182,0.4); }
-                .input-field { width: 100%; background: #050B14; border: 1px solid rgba(255,255,255,0.1); color: white; padding: 14px 16px 14px 45px; border-radius: 8px; outline: none; box-sizing: border-box; }
-                .input-field:focus { border-color: #00B4D8; }
-            `}</style>
-
-            <div style={{ background: '#09101E', padding: '40px', borderRadius: '16px', width: '100%', maxWidth: '420px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <div onClick={() => navigate('/')} style={{ cursor: 'pointer', color: '#8B95A5', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px' }}>
-                    <ArrowLeft size={14} /> Asosiyga qaytish
-                </div>
-
-                <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-                    <div style={{ background: 'rgba(0,180,216,0.1)', display: 'inline-block', padding: '10px', borderRadius: '12px', color: '#00B4D8', marginBottom: '15px' }}>
-                        <GraduationCap size={30} />
-                    </div>
-                    <h2 style={{ fontSize: '24px', margin: 0 }}>Tizimga kirish</h2>
-                </div>
-
-                {message && (
-                    <div style={{ padding: '10px', marginBottom: '20px', borderRadius: '8px', fontSize: '13px', textAlign: 'center', background: isSuccess ? 'rgba(40, 167, 69, 0.2)' : 'rgba(220, 53, 69, 0.2)', color: isSuccess ? '#28a745' : '#dc3545' }}>
-                        {message}
-                    </div>
+        <AuthLayout icon={step ? ShieldCheck : GraduationCap} title={step ? 'Kodni kiriting' : 'Tizimga kirish'}
+            subtitle={step ? `6 xonali kod ${email} manziliga yuborildi. U 5 daqiqa amal qiladi.` : 'SmartEdu hisobingizga kiring'}>
+            <Notice ok={isSuccess}>{message}</Notice>
+            <form onSubmit={handleLogin}>
+                {!step ? (
+                    <>
+                        <Field key="email" label="Email" icon={Mail} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+                        <Field key="password" label="Parol" icon={Lock} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                    </>
+                ) : (
+                    <>
+                        <Field key="code" label="Tasdiqlash kodi" icon={KeyRound} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
+                        {step.can_remember && <label className="auth-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Bu qurilmani 30 kun eslab qol</label>}
+                    </>
                 )}
-
-                <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {!step ? (
-                        <>
-                            <input className="input-field" style={{ paddingLeft: 16 }} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                            <input className="input-field" style={{ paddingLeft: 16 }} type="password" placeholder="Parol" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                        </>
-                    ) : (
-                        <>
-                            <input className="input-field" style={{ paddingLeft: 16 }} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 xonali kod" value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
-                            {step.can_remember && <label style={{ fontSize: 13, color: '#8B95A5' }}><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Bu qurilmani 30 kun eslab qol</label>}
-                        </>
-                    )}
-                    <button className="role-btn active" disabled={isLoading}>
-                        {isLoading && <Loader2 size={16} />} {isLoading ? 'Kuting...' : step ? 'Tasdiqlash' : 'Kirish'}
-                    </button>
-                    {step
-                        ? <button type="button" className="role-btn" style={{ background: 'transparent', color: '#8B95A5' }} onClick={() => { setStep(null); setMessage(''); }}>Orqaga</button>
-                        : <Link to="/forgot" style={{ color: '#00B4D8', fontSize: 13, textAlign: 'center' }}>Parolni unutdingizmi?</Link>}
-                </form>
-            </div>
-        </div>
+                <Submit busy={isLoading}>{step ? 'Tasdiqlash' : 'Kirish'}</Submit>
+                {step ? (
+                    <div className="auth-row">
+                        <button type="button" className="auth-link" onClick={() => { setStep(null); setMessage(''); }}>Orqaga</button>
+                        <button type="button" className="auth-link" disabled={isLoading} onClick={resend}>Kodni qayta yuborish</button>
+                    </div>
+                ) : <Link to="/forgot" className="auth-link">Parolni unutdingizmi?</Link>}
+            </form>
+        </AuthLayout>
     );
 }
 
