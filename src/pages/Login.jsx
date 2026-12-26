@@ -2,14 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorText } from '../api';
 import { GraduationCap, KeyRound, Lock, Mail, MonitorSmartphone, ShieldCheck } from 'lucide-react';
+import { startSession } from '../session';
 import { AuthLayout, Field, Notice, Submit } from './AuthLayout';
 
+// Telefonda pochtaga o'tib qaytganda sahifa qayta yuklanishi mumkin, shuning uchun
+// kod bosqichi 5 daqiqa saqlanadi (parol saqlanmaydi)
+const savedStep = () => {
+    try {
+        const s = JSON.parse(localStorage.getItem('login_step'));
+        return s && s.until > Date.now() ? s : null;
+    } catch { return null; }
+};
+
 function Login() {
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState(() => savedStep()?.email || '');
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
     const [remember, setRemember] = useState(false);
-    const [step, setStep] = useState(null);
+    const [step, setStep] = useState(savedStep);
     const [message, setMessage] = useState(() => (sessionStorage.getItem('session_ended') ? "Sessiya yopildi. Hisobingizga boshqa qurilmadan kirilgan bo'lishi mumkin." : ''));
     const [confirm, setConfirm] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
@@ -21,13 +31,20 @@ function Login() {
     const deviceKey = `device:${email.trim().toLowerCase()}`;
 
     const finish = (data) => {
-        const role = data.kind === 'student' ? 'student' : 'admin';
         if (data.device_token) localStorage.setItem(deviceKey, data.device_token);
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('role', role);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        localStorage.removeItem('me_cache');
-        window.location.replace(role === 'student' ? '/student/profile' : '/admin/dashboard');
+        startSession(data);
+    };
+
+    const keepStep = (data) => {
+        const next = { ...data, email, until: Date.now() + 5 * 60 * 1000 };
+        localStorage.setItem('login_step', JSON.stringify(next));
+        setStep(next);
+    };
+
+    const back = () => {
+        localStorage.removeItem('login_step');
+        setStep(null);
+        setMessage('');
     };
 
     const handleLogin = async (e, force = false) => {
@@ -43,7 +60,7 @@ function Login() {
             setConfirm(Boolean(data.confirm_other_device));
             if (data.confirm_other_device) return;
             if (data.two_factor) {
-                setStep(data);
+                keepStep(data);
                 setIsSuccess(true);
                 setCode('');
                 setMessage('');
@@ -60,7 +77,7 @@ function Login() {
         setMessage('');
         try {
             const { data } = await api.post('login', { email, password, force: true });
-            setStep(data);
+            keepStep(data);
             setCode('');
             setIsSuccess(true);
             setMessage('Yangi kod yuborildi');
@@ -104,8 +121,8 @@ function Login() {
                 <Submit busy={isLoading}>{step ? 'Tasdiqlash' : 'Kirish'}</Submit>
                 {step ? (
                     <div className="auth-row">
-                        <button type="button" className="auth-link" onClick={() => { setStep(null); setMessage(''); }}>Orqaga</button>
-                        <button type="button" className="auth-link" disabled={isLoading} onClick={resend}>Kodni qayta yuborish</button>
+                        <button type="button" className="auth-link" onClick={back}>Orqaga</button>
+                        {password && <button type="button" className="auth-link" disabled={isLoading} onClick={resend}>Kodni qayta yuborish</button>}
                     </div>
                 ) : <Link to="/forgot" className="auth-link">Parolni unutdingizmi?</Link>}
             </form>

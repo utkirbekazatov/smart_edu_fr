@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CircleCheck, Lock, ShieldCheck } from 'lucide-react';
 import api, { errorText } from '../api';
+import { startSession } from '../session';
 import { AuthLayout, Field, Notice, Submit } from './AuthLayout';
 
 function SetPassword() {
@@ -21,9 +22,10 @@ function SetPassword() {
         setBusy(true);
         setError('');
         try {
-            await api.post('password/set', { token, ...form });
             localStorage.removeItem('token');
-            setDone(true);
+            const { data } = await api.post('password/set', { token, ...form });
+            if (data.token) startSession(data);
+            else setDone(true);
         } catch (err) {
             setExpired((err.response?.data?.message || '').startsWith('Havola'));
             setError(errorText(err));
