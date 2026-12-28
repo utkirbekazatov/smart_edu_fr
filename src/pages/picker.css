@@ -1,0 +1,18 @@
+.gpick { border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; color: var(--ink); }
+.shell .gpick p { margin: 0; color: var(--muted); }
+.shell .gpick p.ok { color: #16a34a; }
+.gpick-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 700; }
+.gpick-head em { font-style: normal; font-weight: 400; color: var(--muted); }
+.shell .gpick input[type=search] { box-sizing: border-box; width: 100%; margin-bottom: 8px; padding: 8px 10px; }
+.gpick ul { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.gpick li { flex-shrink: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.gpick li.on { border-color: #00b4d8; background: rgba(0,180,216,.1); }
+.gpick li.clash { border-color: #ef4444; }
+.shell .gpick li label { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; margin: 0; cursor: pointer; }
+.shell .gpick li input { width: 16px; height: 16px; margin: 2px 0 0; flex-shrink: 0; accent-color: #00b4d8; }
+.gpick li span { display: block; min-width: 0; }
+.gpick li b { display: block; color: var(--ink); }
+.gpick li b i { font-style: normal; font-weight: 400; color: var(--muted); }
+.gpick li small { display: block; color: var(--muted); line-height: 1.5; }
+.shell .gpick li small.warn { color: #d97706 !important; } .shell .gpick li small.bad { color: #ef4444 !important; font-weight: 700; }
+.gpick button { border: 0; background: none; color: #00b4d8; font: inherit; cursor: pointer; text-decoration: underline; }

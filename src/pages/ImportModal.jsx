@@ -24,7 +24,7 @@ function check(rows, existing, groups, student) {
         else if (seen.has(r.email)) errors.push('Bu email faylda takrorlangan');
         if (TYPOS[domain]) { warns.push(`"${domain}" xato yozilganga o'xshaydi`); fix = r.email.replace(domain, TYPOS[domain]); }
         if (domain === 'example.com') warns.push('Sinov manzili, xat yetib bormaydi');
-        if (student && r.group && !groups.has(r.group.trim().toLowerCase())) warns.push(`"${r.group}" guruhi yo'q, guruhsiz qo'shiladi`);
+        if (r.group && !groups.has(r.group.trim().toLowerCase())) warns.push(`"${r.group}" guruhi yo'q, guruhsiz qo'shiladi`);
         if (r.phone.length > 30 || r.parent_phone.length > 30) errors.push('Telefon juda uzun');
         seen.add(r.email);
         const status = errors.length ? 'error' : existing.has(r.email) ? 'exists' : warns.length ? 'warn' : 'ready';
@@ -32,7 +32,7 @@ function check(rows, existing, groups, student) {
     });
 }
 
-export default function ImportModal({ role, existingEmails, groupNames, onClose, onDone }) {
+export default function ImportModal({ role, existingEmails, groupNames, canGroups, onClose, onDone }) {
     const student = role === 'student';
     const who = student ? "o'quvchi" : "o'qituvchi";
     const [file, setFile] = useState(null); // {name, used, ignored, notes}
@@ -63,8 +63,8 @@ export default function ImportModal({ role, existingEmails, groupNames, onClose,
     };
 
     const template = () => {
-        const head = student ? 'Ism;Email;Telefon;Ota-ona telefoni;Guruh' : 'Ism;Email';
-        const sample = student ? 'Aziza Karimova;aziza@gmail.com;+998901234567;+998907654321;' : 'Farruhjon Aminov;farruh@gmail.com';
+        const head = student ? 'Ism;Email;Telefon;Ota-ona telefoni;Guruh' : 'Ism;Email;Guruh';
+        const sample = student ? 'Aziza Karimova;aziza@gmail.com;+998901234567;+998907654321;' : 'Farruhjon Aminov;farruh@gmail.com;';
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([`\ufeff${head}\n${sample}\n`], { type: 'text/csv;charset=utf-8' }));
         a.download = student ? 'oquvchilar-namuna.csv' : 'oqituvchilar-namuna.csv';
@@ -79,8 +79,8 @@ export default function ImportModal({ role, existingEmails, groupNames, onClose,
         try {
             const info = analyze(await readTable(picked));
             if (info.rows.length > 1000) throw new Error("Bir faylda ko'pi bilan 1000 qator bo'lsin");
-            if (!student && (info.has.group !== undefined || info.has.parent_phone !== undefined)) {
-                info.notes.push("Faylda guruh yoki ota-ona ustuni bor. Bu o'quvchilar ro'yxati emasmi? Hozir o'qituvchi sifatida qo'shiladi.");
+            if (!student && info.has.parent_phone !== undefined) {
+                info.notes.push("Faylda ota-ona ustuni bor. Bu o'quvchilar ro'yxati emasmi? Hozir o'qituvchi sifatida qo'shiladi.");
             }
             setFile({ name: picked.name, ...info });
             setRows(info.rows);
@@ -157,8 +157,8 @@ export default function ImportModal({ role, existingEmails, groupNames, onClose,
                                     <dl>
                                         <dt>Ism *</dt><dd>Ism va familiya, masalan: Aziza Karimova</dd>
                                         <dt>Email *</dt><dd>Har kimda o'ziniki. Login shu orqali bo'ladi.</dd>
-                                        {student && <><dt>Telefon, Ota-ona telefoni</dt><dd>Ixtiyoriy, +998901234567</dd>
-                                            <dt>Guruh</dt><dd>Ixtiyoriy. Oldin ochilgan guruh nomi{groupNames.length ? `: ${groupNames.slice(0, 5).join(', ')}` : ''}</dd></>}
+                                        {student && <><dt>Telefon, Ota-ona telefoni</dt><dd>Ixtiyoriy, +998901234567</dd></>}
+                                        <dt>Guruh</dt><dd>Ixtiyoriy. Oldin ochilgan guruh nomi{groupNames.length ? `: ${groupNames.slice(0, 5).join(', ')}` : ''}. Faylsiz, shu oynada ham tanlasa bo'ladi.</dd>
                                     </dl>
                                     <button type="button" className="btn ghost sm" onClick={template}><Download size={15} /> Namuna fayl</button>
                                 </div>
@@ -184,13 +184,23 @@ export default function ImportModal({ role, existingEmails, groupNames, onClose,
                                         .map(([k, l, n]) => <button key={k} type="button" className={`${k} ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setKept([]); setLimit(PAGE); }}>{l} <b>{n}</b></button>)}
                                 </div>
 
+                                {canGroups && groupNames.length > 0 && (
+                                    <label className="imp-all">Hammasiga bitta guruh:
+                                        <select value="" onChange={(e) => { const v = e.target.value; setRows((list) => list.map((r) => ({ ...r, group: v === '-' ? '' : v }))); }}>
+                                            <option value="">Tanlang...</option>
+                                            {groupNames.map((g) => <option key={g} value={g}>{g}</option>)}
+                                            <option value="-">Guruhsiz</option>
+                                        </select>
+                                    </label>
+                                )}
+
                                 <div className="imp-list">
                                     {shown.slice(0, limit).map((r) => (
                                         <div key={r.id} className={`imp-row ${r.status}`}>
                                             <div className="imp-fields">
                                                 {input(r, 'name', 'Ism', { placeholder: 'Ism familiya' })}
                                                 {input(r, 'email', 'Email', { placeholder: 'email@gmail.com', inputMode: 'email', autoCapitalize: 'off' })}
-                                                {student && (file.has.group !== undefined || r.group) && (
+                                                {canGroups && (groupNames.length > 0 || r.group) && (
                                                     <label><span>Guruh</span>
                                                         <select value={groups.get(r.group.trim().toLowerCase()) ?? r.group} onFocus={() => keep(r.id)} onChange={(e) => set(r.id, 'group', e.target.value)}>
                                                             <option value="">Guruhsiz</option>

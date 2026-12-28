@@ -13,6 +13,7 @@ import {
 
 import { API, endSession } from '../api';
 import ImportModal from './ImportModal';
+import GroupPicker, { TeacherLoad } from './GroupPicker';
 import { BulkBar, selection } from './bulk';
 import './mobile.css';
 import Structure from './Structure';
@@ -439,7 +440,7 @@ function AdminDashboard() {
         const email = (newUser.email || '').trim();
         if (!email) return notify('Email manzilini kiriting', 'err');
         const ok = editId
-            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, email, password: newUser.password || null, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
+            ? await run(() => axios.put(`${API}/admin/users/${newUser.role}/${editId}`, { name: newUser.name, username: newUser.username, email, password: newUser.password || null, group_ids: can('groups.edit') ? newUser.group_ids : undefined, role_id: newUser.role_id || null, permissions: newUser.role === 'teacher' ? (sameSet(newUser.permissions || [], roles.find(r => String(r.id) === String(newUser.role_id))?.permissions || (newUser.role_id ? [] : TEACHER_DEFAULT)) ? null : newUser.permissions) : undefined }, { headers }),
                 "Ma'lumotlar yangilandi", 'Saqlashda xatolik')
             : await run(() => axios.post(`${API}/admin/create-user`, { ...newUser, password: newUser.password || null, email }, { headers }),
                 'Profil yaratildi', 'Profil yaratishda xatolik');
@@ -500,7 +501,7 @@ function AdminDashboard() {
         if (ok) { showInvite(lastRes.current?.data, u.name); loadStaff(); }
     };
     const togglePerm = (perm) => setNewRole({ ...newRole, permissions: togglePermList(newRole.permissions, perm) });
-    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', email: u.email || '', role, role_id: u.role_id || '', permissions: effPerms(u, role === 'teacher' ? TEACHER_DEFAULT : []) }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
+    const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', email: u.email || '', role, role_id: u.role_id || '', permissions: effPerms(u, role === 'teacher' ? TEACHER_DEFAULT : []), group_ids: groups.filter(g => role === 'teacher' ? g.teacher?.id === u.id : (g.students || []).some(x => x.id === u.id)).map(g => g.id) }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
     const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
     const putGroupStudents = async (g, ids, okText) => {
@@ -840,8 +841,8 @@ function AdminDashboard() {
             const week = students.filter(u => age(u) <= 7 * DAY).length;
             const month = students.filter(thisMonth).length;
             const noEmail = students.filter(u => !u.email).length;
-            const FILTERS = [['all', 'Barchasi', students.length], ['no_email', 'Emailsiz', noEmail], ['week', 'Oxirgi 7 kun', week], ['month', 'Shu oy', month]];
-            const list = fStudents.filter(u => stuFilter === 'all' ? true : stuFilter === 'no_email' ? !u.email : stuFilter === 'week' ? age(u) <= 7 * DAY : thisMonth(u));
+            const FILTERS = [['all', 'Barchasi', students.length], ['no_email', 'Emailsiz', noEmail], ['no_group', 'Guruhsiz', students.filter(u => !groups.some(g => (g.students || []).some(x => x.id === u.id))).length], ['week', 'Oxirgi 7 kun', week], ['month', 'Shu oy', month]];
+            const list = fStudents.filter(u => stuFilter === 'all' ? true : stuFilter === 'no_email' ? !u.email : stuFilter === 'no_group' ? !groups.some(g => (g.students || []).some(x => x.id === u.id)) : stuFilter === 'week' ? age(u) <= 7 * DAY : thisMonth(u));
             const exportCsv = () => {
                 const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
                 const rows = [['ID', 'Ism', 'Email', "Qo'shilgan"], ...list.map(u => [`STU-${String(u.id).padStart(4, '0')}`, u.name, u.email || '', u.created_at || ''])];
@@ -1501,6 +1502,7 @@ function AdminDashboard() {
                                     </label>
                                 )}
                                 {newUser.role === 'teacher' && isOwner && editId && <PermMatrix value={newUser.permissions || []} onChange={permissions => setNewUser({ ...newUser, permissions })} />}
+                                {can('groups.edit') && <GroupPicker role={newUser.role} personId={editId} groups={groups} value={newUser.group_ids || []} onChange={group_ids => setNewUser({ ...newUser, group_ids })} />}
                                 <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : 'Profilni yaratish'}</button>
                             </form>
                         )}
@@ -1567,12 +1569,13 @@ function AdminDashboard() {
                                     <label>Kurs<select value={newGroup.course_id} onChange={e => setNewGroup({ ...newGroup, course_id: e.target.value })} required>
                                         <option value="">Tanlang</option>{courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
                                     <label>O'qituvchi<select value={newGroup.teacher_id} onChange={e => setNewGroup({ ...newGroup, teacher_id: e.target.value })} required>
-                                        <option value="">Tanlang</option>{teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+                                        <option value="">Tanlang</option>{teachers.map(t => { const n = groups.filter(g => g.teacher?.id === t.id).length; return <option key={t.id} value={t.id}>{t.name} — {n ? `${n} ta guruh` : "bo'sh"}</option>; })}</select></label>
                                 </div>
                                 <div className="two">
                                     <label>Kunlar<input placeholder="Toq / Juft" value={newGroup.days} onChange={e => setNewGroup({ ...newGroup, days: e.target.value })} required /></label>
                                     <label>Boshlanish vaqti<input type="time" value={newGroup.start_time} onChange={e => setNewGroup({ ...newGroup, start_time: e.target.value })} required /></label>
                                 </div>
+                                <TeacherLoad groups={groups} teacherId={newGroup.teacher_id} editId={editId} days={newGroup.days} startTime={newGroup.start_time} />
                                 <button className="btn primary" disabled={busy || !courses.length || !teachers.length}>{editId ? 'Saqlash' : 'Guruhni yaratish'}</button>
                             </form>
                         )}
@@ -1656,7 +1659,7 @@ function AdminDashboard() {
                                         <label key={x.id} className={`stu-row${gDrawer.add.has(x.id) ? ' on' : ''}`}>
                                             <input type="checkbox" checked={gDrawer.add.has(x.id)} onChange={() => tg(x.id)} />
                                             <span className="avatar">{initials(x.name)}</span>
-                                            <span className="pn"><b>{x.name}</b><small>{x.email}</small></span>
+                                            <span className="pn"><b>{x.name}</b><small>{groups.filter(o => (o.students || []).some(y => y.id === x.id)).map(o => o.name).join(', ') || 'Guruhsiz'} · {x.email}</small></span>
                                         </label>
                                     )) : <Empty text={students.length ? "Qo'shiladigan o'quvchi qolmadi" : "Avval o'quvchi qo'shing"} />}</div>
                                     <button className="btn primary" disabled={busy || !gDrawer.add.size} onClick={() => putGroupStudents(g, [...memIds, ...gDrawer.add], `${gDrawer.add.size} ta o'quvchi qo'shildi`)}><Plus size={15} /> Qo'shish ({gDrawer.add.size})</button>
@@ -1711,7 +1714,7 @@ function AdminDashboard() {
                     </div>
                 );
             })()}
-            {importRole && <ImportModal role={importRole} existingEmails={[...students, ...teachers].map(u => u.email)} groupNames={[...new Set(groups.map(g => g.name))]} onClose={() => setImportRole(null)} onDone={fetchData} />}
+            {importRole && <ImportModal role={importRole} existingEmails={[...students, ...teachers].map(u => u.email)} groupNames={[...new Set(groups.map(g => g.name))]} canGroups={can('groups.edit')} onClose={() => setImportRole(null)} onDone={fetchData} />}
             {inviteInfo && (
                 <div className="modal-bg" style={{ zIndex: 120 }} onClick={() => setInviteInfo(null)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>
