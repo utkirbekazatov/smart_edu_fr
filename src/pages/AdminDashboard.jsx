@@ -17,6 +17,7 @@ import GroupPicker, { TeacherLoad } from './GroupPicker';
 import { BulkBar, selection } from './bulk';
 import './mobile.css';
 import Structure from './Structure';
+import History from './History';
 
 const MENU = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,17 +27,20 @@ const MENU = [
     { id: 'groups', label: 'Guruhlar', icon: Layers },
     { id: 'staff', label: 'Xodimlar va rollar', icon: Shield, owner: true },
     { id: 'structure', label: 'Filial va jadval', icon: Layers, full: true },
+    { id: 'history', label: 'Arxiv va tarix', icon: Clock, owner: true },
     { id: 'settings', label: 'Sozlamalar', icon: Settings },
 ];
-const ALL_PERMS = ['students.view', 'students.edit', 'teachers.view', 'teachers.edit', 'courses.view', 'courses.edit', 'groups.view', 'groups.edit'];
+const STUDY_PERMS = ['students.view', 'students.edit', 'teachers.view', 'teachers.edit', 'courses.view', 'courses.edit', 'groups.view', 'groups.edit'];
+const FINANCE_PERMS = [['finance.view', "Moliyani ko'rish"], ['finance.collect', "To'lov qabul qilish"], ['finance.manage', 'Bekor qilish va chegirma'], ['finance.expenses', 'Xarajat va maosh']];
+const ALL_PERMS = [...STUDY_PERMS, ...FINANCE_PERMS.map(([k]) => k)];
 const PERM_SECTIONS = [['students', "O'quvchilar"], ['teachers', "O'qituvchilar"], ['courses', 'Kurslar'], ['groups', 'Guruhlar']];
 const TEACHER_DEFAULT = ['students.view', 'groups.view', 'courses.view'];
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 const togglePermList = (list, perm) => {
     const set = new Set(list);
     const [sec, kind] = perm.split('.');
-    if (set.has(perm)) { set.delete(perm); if (kind === 'view') set.delete(`${sec}.edit`); }
-    else { set.add(perm); if (kind === 'edit') set.add(`${sec}.view`); }
+    if (set.has(perm)) { set.delete(perm); if (kind === 'view') [...set].filter(p => p.startsWith(`${sec}.`)).forEach(p => set.delete(p)); }
+    else { set.add(perm); if (kind !== 'view') set.add(`${sec}.view`); }
     return [...set];
 };
 const effPerms = (u, fallback = []) => u.permissions ?? u.role?.permissions ?? fallback;
@@ -48,6 +52,13 @@ function PermMatrix({ value, onChange }) {
                 <div className="perm-r" key={k}><b>{l}</b>
                     <label><input type="checkbox" checked={value.includes(`${k}.view`)} onChange={() => onChange(togglePermList(value, `${k}.view`))} /></label>
                     <label><input type="checkbox" checked={value.includes(`${k}.edit`)} onChange={() => onChange(togglePermList(value, `${k}.edit`))} /></label>
+                </div>
+            ))}
+            <div className="perm-h"><span>Moliya</span><span /><span /></div>
+            {FINANCE_PERMS.map(([p, l]) => (
+                <div className="perm-r" key={p}><b>{l}</b>
+                    <label><input type="checkbox" checked={value.includes(p)} onChange={() => onChange(togglePermList(value, p))} /></label>
+                    <span />
                 </div>
             ))}
         </div>
@@ -500,7 +511,6 @@ function AdminDashboard() {
         const ok = await run(() => axios.post(`${API}/admin/invite/${kind}/${u.id}`, u.email ? {} : { email: promptEmail }, { headers }), 'Taklif tayyorlandi', 'Taklif yuborilmadi');
         if (ok) { showInvite(lastRes.current?.data, u.name); loadStaff(); }
     };
-    const togglePerm = (perm) => setNewRole({ ...newRole, permissions: togglePermList(newRole.permissions, perm) });
     const openEditUser = (u, role) => { setEditId(u.id); setNewUser({ name: u.name, username: u.username, password: '', email: u.email || '', role, role_id: u.role_id || '', permissions: effPerms(u, role === 'teacher' ? TEACHER_DEFAULT : []), group_ids: groups.filter(g => role === 'teacher' ? g.teacher?.id === u.id : (g.students || []).some(x => x.id === u.id)).map(g => g.id) }); if (role === 'teacher' && isOwner) loadStaff(); setModal(role); };
     const openEditCourse = (c) => { setEditId(c.id); setNewCourse({ name: c.name, price: c.price, description: c.description || '' }); setModal('course'); };
     const openGroupDrawer = (g, tab = 'info') => setGDrawer({ id: g.id, tab, add: new Set(), q: '' });
@@ -517,17 +527,17 @@ function AdminDashboard() {
             if (ok) { setConfirmDel(null); fetchData(); }
         },
     });
-    const deleteRole = (r) => setConfirmDel({ text: `"${r.name}" rolini o'chirmoqchimisiz?`, warn: r.users_count ? `Bu rolda ${r.users_count} ta xodim bor. Avval ularni boshqa rolga o'tkazing.` : '', onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/roles/${r.id}`, { headers }), "Rol o'chirildi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
-    const deleteStaff = (u) => setConfirmDel({ text: `"${u.name}" xodimini o'chirmoqchimisiz?`, warn: '', onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/staff/${u.id}`, { headers }), "Xodim o'chirildi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
+    const deleteRole = (r) => setConfirmDel({ text: `"${r.name}" rolini o'chirmoqchimisiz?`, warn: r.users_count ? `Bu rolda ${r.users_count} ta xodim bor. Avval ularni boshqa rolga o'tkazing.` : '', hard: true, onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/roles/${r.id}`, { headers }), "Rol o'chirildi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
+    const deleteStaff = (u) => setConfirmDel({ text: `"${u.name}" xodimini arxivlamoqchimisiz?`, warn: '', onYes: async () => { const ok = await run(() => axios.delete(`${API}/admin/staff/${u.id}`, { headers }), "Xodim arxivlandi", "O'chirishda xatolik"); if (ok) { setConfirmDel(null); loadStaff(); } } });
     const deleteUser = (id, role, name) => {
         const n = role === 'teacher' ? groups.filter(g => String(g.teacher_id) === String(id)).length : 0;
-        askDelete(`"${name}" profilini o'chirmoqchimisiz?`, n ? `Bu o'qituvchining ${n} ta guruhi o'qituvchisiz qoladi.` : '', `${API}/admin/users/${role}/${id}`, "Profil o'chirildi");
+        askDelete(`"${name}" profilini arxivlamoqchimisiz?`, n ? `Bu o'qituvchining ${n} ta guruhi o'qituvchisiz qoladi.` : '', `${API}/admin/users/${role}/${id}`, "Profil arxivlandi");
     };
     const deleteCourse = (c) => {
         const n = groups.filter(g => String(g.course_id) === String(c.id)).length;
-        askDelete(`"${c.name}" kursini o'chirmoqchimisiz?`, n ? `Bu kursda ${n} ta guruh bor. Avval ularni o'chiring.` : '', `${API}/admin/courses/${c.id}`, "Kurs o'chirildi");
+        askDelete(`"${c.name}" kursini arxivlamoqchimisiz?`, n ? `Bu kursda ${n} ta guruh bor. Avval ularni arxivlang.` : '', `${API}/admin/courses/${c.id}`, "Kurs arxivlandi");
     };
-    const deleteGroup = (g) => askDelete(`"${g.name}" guruhini o'chirmoqchimisiz?`, '', `${API}/admin/groups/${g.id}`, "Guruh o'chirildi");
+    const deleteGroup = (g) => askDelete(`"${g.name}" guruhini arxivlamoqchimisiz?`, '', `${API}/admin/groups/${g.id}`, "Guruh arxivlandi");
     // Ommaviy amallar. Belgilash faqat o'sha sahifada amal qiladi
     const [picked, setPicked] = useState({ page: '', ids: [] });
     const pickedIds = picked.page === page ? picked.ids : [];
@@ -535,7 +545,7 @@ function AdminDashboard() {
     const pick = (list, keyOf = (x) => x.id) => selection(list, keyOf, pickedIds, setPickedIds);
 
     const bulkDelete = (items, urlOf, warn = '') => setConfirmDel({
-        text: `${items.length} ta yozuvni o'chirmoqchimisiz?`, warn,
+        text: `${items.length} ta yozuvni arxivlamoqchimisiz?`, warn,
         onYes: async () => {
             setBusy(true);
             let ok = 0, reason = '';
@@ -545,7 +555,7 @@ function AdminDashboard() {
             }
             setBusy(false); setConfirmDel(null); setPickedIds([]);
             fetchData(); if (page === 'staff') loadStaff();
-            notify(ok === items.length ? `${ok} ta o'chirildi` : `${ok} ta o'chirildi, ${items.length - ok} ta o'chmadi: ${reason}`, ok === items.length ? undefined : 'err');
+            notify(ok === items.length ? `${ok} ta arxivlandi` : `${ok} ta arxivlandi, ${items.length - ok} ta arxivlanmadi: ${reason}`, ok === items.length ? undefined : 'err');
         },
     });
 
@@ -672,9 +682,9 @@ function AdminDashboard() {
         window.addEventListener('beforeunload', h);
         return () => window.removeEventListener('beforeunload', h);
     });
-    const fullAccess = !!me?.center_id && perms.length === ALL_PERMS.length && me.kind !== 'teacher';
+    const fullAccess = !!me?.center_id && STUDY_PERMS.every(p => perms.includes(p)) && me.kind !== 'teacher';
     const menu = MENU.filter(m => m.full ? fullAccess : m.owner ? isOwner : (m.id === 'dashboard' || m.id === 'settings' || can(`${m.id}.view`)));
-    const pageOk = page === 'dashboard' || page === 'settings' || page === 'profile' || (page === 'structure' ? fullAccess : page === 'staff' ? isOwner : can(`${page}.view`));
+    const pageOk = page === 'dashboard' || page === 'settings' || page === 'profile' || (page === 'structure' ? fullAccess : page === 'staff' || page === 'history' ? isOwner : can(`${page}.view`));
     useEffect(() => { if (me && !pageOk) setPage('dashboard'); }, [me, pageOk]);
     const counts = { students: students.length, teachers: teachers.length, courses: courses.length, groups: groups.length };
 
@@ -879,7 +889,7 @@ function AdminDashboard() {
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('students.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'student')}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button></>}</td>
+                                    <button className="icon-btn danger" title="Arxivlash" onClick={() => deleteUser(u.id, 'student', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="7"><Empty text={q || stuFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'quvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
@@ -889,7 +899,7 @@ function AdminDashboard() {
                             <option value="">Guruhga qo'shish...</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                         </select>}
                         <button className="btn ghost sm" onClick={() => download('oquvchilar.csv', [['ID', 'Ism', 'Email'], ...sel.chosen.map(u => [code('STU', u.id), u.name, u.email])])}><Download size={14} /> CSV</button>
-                        {can('students.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => `${API}/admin/users/student/${u.id}`, '')}><Trash2 size={14} /> O'chirish</button>}
+                        {can('students.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => `${API}/admin/users/student/${u.id}`, '')}><Trash2 size={14} /> Arxivlash</button>}
                     </BulkBar>
                 </div></>);
         }
@@ -943,14 +953,14 @@ function AdminDashboard() {
                                 <td className="muted">{u.created_at ? timeAgo(u.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('teachers.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}</td>
+                                    <button className="icon-btn danger" title="Arxivlash" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="7"><Empty text={q || tFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha o'qituvchilar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                     <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
                         {can('teachers.edit') && <button className="btn primary sm" disabled={busy} onClick={() => bulkInvite({ teacher: sel.chosen })}><Send size={14} /> Taklif yuborish</button>}
                         <button className="btn ghost sm" onClick={() => download('oqituvchilar.csv', [['ID', 'Ism', 'Email'], ...sel.chosen.map(u => [code('TCH', u.id), u.name, u.email])])}><Download size={14} /> CSV</button>
-                        {can('teachers.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => `${API}/admin/users/teacher/${u.id}`, 'Ularning guruhlari o\'qituvchisiz qoladi.')}><Trash2 size={14} /> O'chirish</button>}
+                        {can('teachers.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => `${API}/admin/users/teacher/${u.id}`, 'Ularning guruhlari o\'qituvchisiz qoladi.')}><Trash2 size={14} /> Arxivlash</button>}
                     </BulkBar>
                 </div></>);
         }
@@ -994,13 +1004,13 @@ function AdminDashboard() {
                                 <td className="muted">{c.created_at ? timeAgo(c.created_at) : '-'}</td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('courses.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditCourse(c)}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button></>}</td>
+                                    <button className="icon-btn danger" title="Arxivlash" onClick={() => deleteCourse(c)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="7"><Empty text={q || cFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha kurslar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                     <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
                         <button className="btn ghost sm" onClick={() => download('kurslar.csv', [['ID', 'Kurs', 'Narxi'], ...sel.chosen.map(c => [code('CRS', c.id), c.name, c.price])])}><Download size={14} /> CSV</button>
-                        {can('courses.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, c => `${API}/admin/courses/${c.id}`, 'Guruhi bor kurslar o\'chmaydi.')}><Trash2 size={14} /> O'chirish</button>}
+                        {can('courses.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, c => `${API}/admin/courses/${c.id}`, 'Guruhi bor kurslar arxivlanmaydi.')}><Trash2 size={14} /> Arxivlash</button>}
                     </BulkBar>
                 </div></>);
         }
@@ -1031,13 +1041,13 @@ function AdminDashboard() {
                                 <td><span className="chip"><Users size={13} /> {g.students_count ?? (g.students || []).length} ta</span></td>
                                 <td className="right" onClick={e => e.stopPropagation()}>{can('groups.edit') && <>
                                     <button className="icon-btn" title="Tahrirlash" onClick={() => openEditGroup(g)}><Pencil size={15} /></button>
-                                    <button className="icon-btn danger" title="O'chirish" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button></>}</td>
+                                    <button className="icon-btn danger" title="Arxivlash" onClick={() => deleteGroup(g)}><Trash2 size={15} /></button></>}</td>
                             </tr>
                         )) : <tr><td colSpan="7"><Empty text={q || gFilter !== 'all' ? 'Hech narsa topilmadi' : "Hozircha guruhlar yo'q"} /></td></tr>}</tbody>
                     </table></div>
                     <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
                         <button className="btn ghost sm" onClick={() => download('guruhlar.csv', [['ID', 'Guruh', 'Kurs', "O'qituvchi"], ...sel.chosen.map(g => [code('GRP', g.id), g.name, g.course?.name, g.teacher?.name])])}><Download size={14} /> CSV</button>
-                        {can('groups.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, g => `${API}/admin/groups/${g.id}`, '')}><Trash2 size={14} /> O'chirish</button>}
+                        {can('groups.edit') && <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, g => `${API}/admin/groups/${g.id}`, '')}><Trash2 size={14} /> Arxivlash</button>}
                     </BulkBar>
                 </div></>);
         }
@@ -1047,10 +1057,16 @@ function AdminDashboard() {
                 <div className="card"><Structure base={`centers/${me.center_id}`} role={isOwner ? 'owner' : 'admin'} /></div>
             </>);
         }
+        if (page === 'history' && isOwner) {
+            return (<>
+                <PageHead title="Arxiv va tarix" sub="Arxivlanganlarni tiklash va kim nima qilganini ko'rish" />
+                <div className="card"><History onRestored={fetchData} /></div>
+            </>);
+        }
         if (page === 'staff') {
             const people = [...staffList.map(u => ({ ...u, kind: u.is_owner ? 'owner' : 'staff' })), ...teachers.map(t => ({ ...t, kind: 'teacher' }))];
             const sel = pick(people.filter(u => u.kind !== 'owner'), u => `${u.kind}-${u.id}`);
-            const summ = (r) => PERM_SECTIONS.map(([k, l]) => { const p = r.permissions || []; return p.includes(`${k}.edit`) ? `${l}: to'liq` : p.includes(`${k}.view`) ? `${l}: ko'rish` : null; }).filter(Boolean);
+            const summ = (r) => PERM_SECTIONS.map(([k, l]) => { const p = r.permissions || []; return p.includes(`${k}.edit`) ? `${l}: to'liq` : p.includes(`${k}.view`) ? `${l}: ko'rish` : null; }).filter(Boolean).concat((r.permissions || []).some(p => p.startsWith('finance.')) ? ['Moliya'] : []);
             return (<>
                 <PageHead title="Xodimlar va rollar" sub="Kim nimani ko'rishi va qila olishini shu yerda belgilaysiz"
                     action={<div className="head-actions">
@@ -1098,17 +1114,17 @@ function AdminDashboard() {
                                     {(u.kind === 'staff' || u.kind === 'teacher') && (u.invite_pending || u.email) && <button className="icon-btn" title="Taklifni qayta yuborish" onClick={() => resendInvite(u.kind, u)}><Send size={15} /></button>}
                                     {u.kind === 'staff' && <>
                                         <button className="icon-btn" title="Tahrirlash" onClick={() => { setEditId(u.id); setNewStaff({ name: u.name, username: u.username, email: u.email || '', password: '', role_id: u.role_id || '', permissions: effPerms(u) }); setModal('staff'); }}><Pencil size={15} /></button>
-                                        <button className="icon-btn danger" title="O'chirish" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button></>}
+                                        <button className="icon-btn danger" title="Arxivlash" onClick={() => deleteStaff(u)}><Trash2 size={15} /></button></>}
                                     {u.kind === 'teacher' && <>
                                         <button className="icon-btn" title="Tahrirlash" onClick={() => openEditUser(u, 'teacher')}><Pencil size={15} /></button>
-                                        <button className="icon-btn danger" title="O'chirish" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}
+                                        <button className="icon-btn danger" title="Arxivlash" onClick={() => deleteUser(u.id, 'teacher', u.name)}><Trash2 size={15} /></button></>}
                                 </td>
                             </tr>
                         )) : <tr><td colSpan="7"><Empty text="Xodimlar yuklanmoqda..." /></td></tr>}</tbody>
                     </table></div>
                     <BulkBar count={sel.chosen.length} onClear={() => setPickedIds([])}>
                         <button className="btn primary sm" disabled={busy} onClick={() => bulkInvite({ staff: sel.chosen.filter(u => u.kind === 'staff'), teacher: sel.chosen.filter(u => u.kind === 'teacher') })}><Send size={14} /> Taklif yuborish</button>
-                        <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => (u.kind === 'staff' ? `${API}/admin/staff/${u.id}` : `${API}/admin/users/teacher/${u.id}`))}><Trash2 size={14} /> O'chirish</button>
+                        <button className="btn danger sm" disabled={busy} onClick={() => bulkDelete(sel.chosen, u => (u.kind === 'staff' ? `${API}/admin/staff/${u.id}` : `${API}/admin/users/teacher/${u.id}`))}><Trash2 size={14} /> Arxivlash</button>
                     </BulkBar>
                 </div></>);
         }
@@ -1510,16 +1526,8 @@ function AdminDashboard() {
                         {modal === 'role' && (
                             <form className="form" onSubmit={saveRole}>
                                 <label>Rol nomi<input placeholder="Masalan: Qabul menejeri" value={newRole.name} onChange={e => setNewRole({ ...newRole, name: e.target.value })} required /></label>
-                                <div className="perm-grid">
-                                    <div className="perm-h"><span>Bo'lim</span><span>Ko'rish</span><span>Tahrirlash</span></div>
-                                    {PERM_SECTIONS.map(([k, l]) => (
-                                        <div className="perm-r" key={k}><b>{l}</b>
-                                            <label><input type="checkbox" checked={newRole.permissions.includes(`${k}.view`)} onChange={() => togglePerm(`${k}.view`)} /></label>
-                                            <label><input type="checkbox" checked={newRole.permissions.includes(`${k}.edit`)} onChange={() => togglePerm(`${k}.edit`)} /></label>
-                                        </div>
-                                    ))}
-                                </div>
-                                <p className="hint">Dashboard va Sozlamalar hammaga ochiq. "Tahrirlash" qo'shish, o'zgartirish va o'chirishga ruxsat beradi.</p>
+                                <PermMatrix value={newRole.permissions} onChange={permissions => setNewRole({ ...newRole, permissions })} />
+                                <p className="hint">Dashboard va Sozlamalar hammaga ochiq. "Tahrirlash" qo'shish, o'zgartirish va arxivlashga ruxsat beradi.</p>
                                 <button className="btn primary" disabled={busy}>{editId ? 'Saqlash' : "Rolni qo'shish"}</button>
                             </form>
                         )}
@@ -1599,7 +1607,7 @@ function AdminDashboard() {
                                 <span className="dbadge">{gs.length ? 'Faol' : 'Guruhsiz'}</span>
                                 <span className="grow" />
                                 {can('courses.edit') && <><button className="btn ghost sm" onClick={() => { setDrawer(null); openEditCourse(c); }}><Pencil size={14} /> Tahrirlash</button>
-                                <button className="btn danger sm" onClick={() => { setDrawer(null); deleteCourse(c); }}><Trash2 size={14} /> O'chirish</button></>}
+                                <button className="btn danger sm" onClick={() => { setDrawer(null); deleteCourse(c); }}><Trash2 size={14} /> Arxivlash</button></>}
                                 <button className="icon-btn" onClick={() => setDrawer(null)}><X size={18} /></button>
                             </div>
                             <div className="dtabs">{[['info', 'Umumiy'], ['groups', `Guruhlar (${gs.length})`], ['teachers', `O'qituvchilar (${ts.length})`]].map(([id, l]) => <button key={id} className={drawerTab === id ? 'on' : ''} onClick={() => setDrawerTab(id)}>{l}</button>)}</div>
@@ -1640,7 +1648,7 @@ function AdminDashboard() {
                                 <span className="dbadge">{g.course?.name || 'Kurssiz'}</span>
                                 <span className="grow" />
                                 {can('groups.edit') && <><button className="btn ghost sm" onClick={() => { setGDrawer(null); openEditGroup(g); }}><Pencil size={14} /> Tahrirlash</button>
-                                <button className="btn danger sm" onClick={() => { setGDrawer(null); deleteGroup(g); }}><Trash2 size={14} /> O'chirish</button></>}
+                                <button className="btn danger sm" onClick={() => { setGDrawer(null); deleteGroup(g); }}><Trash2 size={14} /> Arxivlash</button></>}
                                 <button className="icon-btn" onClick={() => setGDrawer(null)}><X size={18} /></button>
                             </div>
                             <div className="dtabs">{[['info', 'Umumiy'], ['students', `O'quvchilar (${mem.length})`], ...(can('groups.edit') ? [['add', "O'quvchi qo'shish"]] : [])].map(([id, l]) => <button key={id} className={gDrawer.tab === id ? 'on' : ''} onClick={() => setD({ tab: id })}>{l}</button>)}</div>
@@ -1691,7 +1699,7 @@ function AdminDashboard() {
                                 <span className="dbadge">{isT ? "O'qituvchi" : "O'quvchi"}</span>
                                 <span className="grow" />
                                 {can(`${pDrawer.role}s.edit`) && <><button className="btn ghost sm" onClick={() => { setPDrawer(null); openEditUser(u, pDrawer.role); }}><Pencil size={14} /> Tahrirlash</button>
-                                <button className="btn danger sm" onClick={() => { setPDrawer(null); deleteUser(u.id, pDrawer.role, u.name); }}><Trash2 size={14} /> O'chirish</button></>}
+                                <button className="btn danger sm" onClick={() => { setPDrawer(null); deleteUser(u.id, pDrawer.role, u.name); }}><Trash2 size={14} /> Arxivlash</button></>}
                                 <button className="icon-btn" onClick={() => setPDrawer(null)}><X size={18} /></button>
                             </div>
                             <div className="dtabs">{tabs.map(([id, l]) => <button key={id} className={pDrawer.tab === id ? 'on' : ''} onClick={() => setT(id)}>{l}</button>)}</div>
@@ -1747,13 +1755,13 @@ function AdminDashboard() {
             {confirmDel && (
                 <div className="modal-bg" onClick={() => setConfirmDel(null)}>
                     <div className="modal confirm" onClick={e => e.stopPropagation()}>
-                        <div className="modal-head"><h3>O'chirishni tasdiqlang</h3><button className="icon-btn" onClick={() => setConfirmDel(null)}><X size={18} /></button></div>
+                        <div className="modal-head"><h3>{confirmDel.hard ? "O'chirishni tasdiqlang" : 'Arxivlashni tasdiqlang'}</h3><button className="icon-btn" onClick={() => setConfirmDel(null)}><X size={18} /></button></div>
                         <p style={{ margin: '4px 0 6px', fontSize: 15 }}>{confirmDel.text}</p>
                         {confirmDel.warn && <p className="hint bad" style={{ margin: '0 0 6px' }}>{confirmDel.warn}</p>}
-                        <p className="hint">Bu amalni qaytarib bo'lmaydi.</p>
+                        <p className="hint">{confirmDel.hard ? "Bu amalni qaytarib bo'lmaydi." : "Tarix saqlanadi, egasi \"Arxiv va tarix\" bo'limidan tiklashi mumkin."}</p>
                         <div className="two-btn" style={{ marginTop: 14 }}>
                             <button className="btn ghost" onClick={() => setConfirmDel(null)}>Bekor qilish</button>
-                            <button className="btn danger" disabled={busy} onClick={confirmDel.onYes}><Trash2 size={15} /> O'chirish</button>
+                            <button className="btn danger" disabled={busy} onClick={confirmDel.onYes}><Trash2 size={15} /> {confirmDel.hard ? "O'chirish" : 'Arxivlash'}</button>
                         </div>
                     </div>
                 </div>

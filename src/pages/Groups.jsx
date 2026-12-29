@@ -113,7 +113,7 @@ function Groups({ base }) {
                     <tr key={g.id}>
                         <td>{g.name}<br /><small>{g.course.name} · {g.teacher?.user.name || "O'qituvchisiz"} · {g.students_count} o'quvchi</small></td>
                         <td><button onClick={() => setOpen(g.id)}>Ochish</button></td>
-                        <td><button onClick={() => window.confirm(`${g.name} o'chirilsinmi?`) && run(() => api.delete(`${base}/groups/${g.id}`))}>O'chirish</button></td>
+                        <td><button onClick={() => window.confirm(`${g.name} arxivlansinmi?`) && run(() => api.delete(`${base}/groups/${g.id}`))}>Arxivlash</button></td>
                     </tr>
                 ))}
             </tbody></table>

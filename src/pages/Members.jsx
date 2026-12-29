@@ -48,7 +48,7 @@ function Members({ base, role }) {
                                     {m.role === 'student' && <button onClick={() => setOpen(open === m.id ? null : m.id)}>Kontaktlar</button>}
                                     {!m.activated && allowed.includes(m.role) && <button onClick={() => send(() => api.post(`${base}/members/${m.id}/invite`), 'Qayta yuborildi')}>Qayta yuborish</button>}
                                 </td>
-                                <td>{allowed.includes(m.role) && <button onClick={() => window.confirm(`${m.name} o'chirilsinmi?`) && send(() => api.delete(`${base}/members/${m.id}`), "O'chirildi")}>O'chirish</button>}</td>
+                                <td>{allowed.includes(m.role) && <button onClick={() => window.confirm(`${m.name} arxivlansinmi?`) && send(() => api.delete(`${base}/members/${m.id}`), "Arxivlandi")}>O'chirish</button>}</td>
                             </tr>
                             {open === m.id && <tr><td colSpan={4}><Contacts url={`${base}/students/${m.id}/contacts`} /></td></tr>}
                         </Fragment>
